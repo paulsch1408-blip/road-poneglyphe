@@ -18,22 +18,38 @@ function apply(d){S.cards=JSON.parse(JSON.stringify(d.cards||[]));S.recent=JSON.
 function save(){render();
   try{localStorage.setItem("op-wl",JSON.stringify(S))}catch(e){}
   if(ref)ref.set(pack()).then(function(){$("st").textContent="☁️ Synchronisé entre tes appareils."}).catch(function(){$("st").textContent="⚠️ Sauvegarde cloud impossible (copie gardée dans ce navigateur)"})}
-async function init(){
+var OWNER="paul.sch1408@gmail.com",DOCPATH="data/wishlist",unsub=null;
+function showLogin(msg){$("st").textContent=msg;$("lg").hidden=false}
+function loadLocal(){var d=null;try{d=JSON.parse(localStorage.getItem("op-wl"))}catch(e){}if(d)apply(d);render()}
+async function startCloud(user){
+  $("lg").hidden=true;
+  if(!user.email||user.email.toLowerCase()!==OWNER){showLogin("⛔ Ce compte n'est pas autorisé. Connecte-toi avec le bon compte Google.");firebase.auth().signOut();return}
+  ref=firebase.firestore().doc(DOCPATH);
   var d=null,cloud=false;
-  try{
-    firebase.initializeApp(FIREBASE_CONFIG);
-    ref=firebase.firestore().doc("data/wishlist");
-    var s=await ref.get();
-    if(s.exists){d=s.data();cloud=true}
-  }catch(e){ref=null}
+  try{var s=await ref.get();if(s.exists){d=s.data();cloud=true}}
+  catch(e){ref=null;$("st").textContent="⚠️ Accès cloud refusé (vérifie les règles Firestore). Mode local.";loadLocal();return}
   if(!d)try{d=JSON.parse(localStorage.getItem("op-wl"))}catch(e){}
   if(d)apply(d);
-  $("st").textContent=ref?"☁️ Synchronisé entre tes appareils.":"Données enregistrées dans ce navigateur uniquement.";
+  $("st").textContent="☁️ Synchronisé entre tes appareils ("+user.email+").";
   render();
-  if(ref){
-    if(!cloud&&d)ref.set(pack()).catch(function(){});
-    ref.onSnapshot(function(s){if(s.metadata.hasPendingWrites||!s.exists)return;apply(s.data());render()});
-  }
+  if(!cloud&&d)ref.set(pack()).catch(function(){});
+  if(unsub)unsub();
+  unsub=ref.onSnapshot(function(s){if(s.metadata.hasPendingWrites||!s.exists)return;apply(s.data());render()},function(){});
+}
+async function init(){
+  try{firebase.initializeApp(FIREBASE_CONFIG)}catch(e){loadLocal();$("st").textContent="Données enregistrées dans ce navigateur uniquement.";return}
+  $("lg").onclick=function(){
+    var p=new firebase.auth.GoogleAuthProvider();
+    firebase.auth().signInWithPopup(p).catch(function(e){
+      if(e&&(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment"))firebase.auth().signInWithRedirect(p);
+      else $("st").textContent="⚠️ Connexion impossible : "+(e&&e.code||"erreur")});
+  };
+  loadLocal();
+  showLogin("Connecte-toi avec Google pour synchroniser ta wishlist.");
+  firebase.auth().onAuthStateChanged(function(u){
+    if(u)startCloud(u);
+    else{ref=null;if(unsub){unsub();unsub=null}showLogin("Connecte-toi avec Google pour synchroniser ta wishlist.")}
+  });
 }
 // ===== FIN SYNCHRO =====
 

@@ -10,17 +10,33 @@ var eur=function(v){return v.toLocaleString("fr-FR",{minimumFractionDigits:2,max
 var fd=function(d){var p=d.split("-");return p[2]+"/"+p[1]+"/"+p[0]};
 var today=function(){return new Date().toISOString().slice(0,10)};
 function match(c,q){var h=nm(c.n+" "+c.c),t=nm(q).split(/\s+/).filter(Boolean);return t.every(function(x){return h.indexOf(x)>-1})}
-function save(){render();if(ref)ref.set({cards:S.cards,recent:S.recent}).catch(function(){$("st").textContent="⚠️ Sauvegarde impossible"});else try{localStorage.setItem("op-wl",JSON.stringify(S))}catch(e){}}
+
+// ===== SYNCHRO FIREBASE (Firestore) =====
+var FIREBASE_CONFIG={apiKey:"AIzaSyCC2uqbmJCLi_Nea3euOg9cK13YxPxxvhA",authDomain:"road-poneglyphe.firebaseapp.com",projectId:"road-poneglyphe",storageBucket:"road-poneglyphe.firebasestorage.app",messagingSenderId:"490334205810",appId:"1:490334205810:web:b8143500ed9e245d128feb"};
+function pack(){return JSON.parse(JSON.stringify({cards:S.cards,recent:S.recent,owned:S.owned}))}
+function apply(d){S.cards=JSON.parse(JSON.stringify(d.cards||[]));S.recent=JSON.parse(JSON.stringify(d.recent||[]));S.owned=JSON.parse(JSON.stringify(d.owned||[]))}
+function save(){render();
+  try{localStorage.setItem("op-wl",JSON.stringify(S))}catch(e){}
+  if(ref)ref.set(pack()).then(function(){$("st").textContent="☁️ Synchronisé entre tes appareils."}).catch(function(){$("st").textContent="⚠️ Sauvegarde cloud impossible (copie gardée dans ce navigateur)"})}
 async function init(){
-  var d=null;
-  try{var u=await claude.use("user"),db=await claude.use("db");
-    if(u&&db){var id=await u.id();if(id){ref=db.doc("data/users/"+id+"/wishlist");var s=await ref.get();if(s.exists)d=s.data()}}}catch(e){ref=null}
+  var d=null,cloud=false;
+  try{
+    firebase.initializeApp(FIREBASE_CONFIG);
+    ref=firebase.firestore().doc("data/wishlist");
+    var s=await ref.get();
+    if(s.exists){d=s.data();cloud=true}
+  }catch(e){ref=null}
   if(!d)try{d=JSON.parse(localStorage.getItem("op-wl"))}catch(e){}
-  if(d){S.cards=JSON.parse(JSON.stringify(d.cards||[]));S.recent=JSON.parse(JSON.stringify(d.recent||[]))}
-  if(d){S.owned=d.owned||[]}
-  $("st").textContent=ref?"Données privées, enregistrées sur ton compte.":"Données enregistrées dans ce navigateur uniquement.";
+  if(d)apply(d);
+  $("st").textContent=ref?"☁️ Synchronisé entre tes appareils.":"Données enregistrées dans ce navigateur uniquement.";
   render();
+  if(ref){
+    if(!cloud&&d)ref.set(pack()).catch(function(){});
+    ref.onSnapshot(function(s){if(s.metadata.hasPendingWrites||!s.exists)return;apply(s.data());render()});
+  }
 }
+// ===== FIN SYNCHRO =====
+
 function addRecent(t){t=t.trim();if(!t)return;S.recent=[t].concat(S.recent.filter(function(x){return x!==t})).slice(0,4);save()}
 function sugg(list,recent){
   var g=$("sg");if(!list.length){g.hidden=true;return}

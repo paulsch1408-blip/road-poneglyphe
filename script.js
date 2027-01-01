@@ -7,11 +7,22 @@ var nm=function(s){return String(s||"").toLowerCase().normalize("NFD").replace(/
 var eur=function(v){return v==null||isNaN(v)?"—":Number(v).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" €"};
 var fd=function(d){return d?String(d).split("-").reverse().join("/"):""};
 var today=function(){return new Date().toISOString().slice(0,10)};
+var OF={};try{OF=JSON.parse(localStorage.getItem("op-officiel"))||{}}catch(e){}
+function saveOF(){try{localStorage.setItem("op-officiel",JSON.stringify(OF))}catch(e){}}
 var num=function(v){var n=parseFloat(String(v==null?"":v).replace(",","."));return isNaN(n)||n<0?null:n};
 var copy=function(o){return JSON.parse(JSON.stringify(o))};
 
-var M={};CAT.forEach(function(c){M[c.id]=c});
-var SETS=["Tous"].concat(CAT.map(function(c){return c.s}).filter(function(v,i,a){return v&&a.indexOf(v)===i}));
+var NAMES={1:"Romance Dawn",2:"Paramount War",3:"Pillars of Strength",4:"Kingdoms of Intrigue",5:"Awakening of the New Era",6:"Wings of the Captain",7:"500 Years in the Future",8:"Two Legends",9:"Emperors in the New World",10:"Royal Blood",11:"A Fist of Divine Speed",12:"Legacy of the Master",13:"Carrying on His Will",14:"The Azure Sea's Seven",15:"Adventure on Kami's Island",16:"The Time of Battle",17:"The World's Strongest Warriors",18:"The Dominance of God"};
+var EXN={1:"Memorial Collection",2:"Anime 25th Collection",3:"Heroines Edition",4:"Egghead Crisis",5:"Heroines Edition vol. 2"};
+function setNum(s){var m=/^(OP|EB|PRB|ST)-?(\d+)/.exec(s||"");return m?m[1]+"-"+("0"+m[2]).slice(-2):(s||"Autres")}
+function setOrder(s){var m=/^([A-Z]+)-(\d+)$/.exec(s||"");return m?({OP:1,EB:2,PRB:3,ST:4}[m[1]]||9)*1000+ +m[2]:9999}
+function setInfo(s){var m=/^([A-Z]+)-(\d+)$/.exec(s||""),n=m?+m[2]:0;
+  var t=m?(m[1]==="OP"?(NAMES[n]||"Booster "+n):m[1]==="EB"?(EXN[n]||"Extra Booster "+n):m[1]==="PRB"?(n===1?"The Best":"The Best vol. "+n):"Starter Deck "+n):s;
+  return{code:s||"Autres",name:t}}
+var M={};CAT.forEach(function(c){M[c.id]=c;if(OF[c.id])applyOF(c,OF[c.id])});
+function applyOF(c,o){c.s=o.s;c.f=o.f;c.t=o.t;c.H=o.H||"";c.i="https://www.onepiece-cardgame.com/images/cardlist/card/"+o.f+".png"}
+function SETS(){return["Tous"].concat(CAT.map(function(c){return c.s}).filter(function(v,i,a){return a.indexOf(v)===i}).sort(function(a,b){return setOrder(a)-setOrder(b)}))}
+function refreshSets(){if(V.set!=="Tous"&&!CAT.some(function(c){return c.s===V.set}))V.set="Tous"}
 // items[clé] : s "w"=cherchée / "o"=possédée, a=ajout, p=prix relevés, bp/bd=achat, mx=budget, cm=lien Cardmarket, x=carte hors catalogue
 // Une clé "c12#2" désigne un autre exemplaire de la carte c12.
 var S={items:{},recent:[]},ref=null,unsub=null,last="{}",saves=0;
@@ -81,7 +92,7 @@ function init(){
 }
 
 // ----- Cartes -----
-function match(c,q){var h=nm(c.n+" "+c.c+" "+c.s);return nm(q).split(/\s+/).filter(Boolean).every(function(x){return h.indexOf(x)>-1})}
+function match(c,q){var h=nm(c.n+" "+(c.f||c.c)+" "+c.s+" "+(c.t||"")).replace(/_p/g," p");return nm(q).split(/\s+/).filter(Boolean).every(function(x){return h.indexOf(x)>-1})}
 function sp(it){return(it.p||[]).slice().sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:0})}
 function lp(it){var p=sp(it);return p.length?p[p.length-1].p:null}
 function clean(n){return n.replace(/\s*\([^)]*\)/g,"").replace(/"/g,"").replace(/\./g," ").trim()}
@@ -94,6 +105,8 @@ function links(c,it){
 }
 function spark(ps){if(ps.length<2)return"";var v=ps.map(function(x){return x.p}),mn=Math.min.apply(0,v),r=(Math.max.apply(0,v)-mn)||1;
   return'<svg width="80" height="20" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.6" points="'+v.map(function(y,i){return(i/(v.length-1)*80).toFixed(1)+","+(19-(y-mn)/r*18).toFixed(1)}).join(" ")+'"/></svg>'}
+function cmpCode(a,b){var u=a.f||a.c||"",v=b.f||b.c||"";if(u.replace(/_p.*/,"")!==v.replace(/_p.*/,""))return u.localeCompare(v);return(+(/_p(\d+)/.exec(u)||[0,0])[1])-(+(/_p(\d+)/.exec(v)||[0,0])[1])}
+function typeLbl(c){return({sp:"SP",leader:"Leader alt",flagship:"Flagship"})[c.t]||""}
 function img(c){return c.i?'<img loading="lazy" decoding="async" src="'+esc(c.i)+'" alt="'+esc(c.n)+'" data-z="1">':""}
 function wish(k){S.items[k]=Object.assign({p:[]},S.items[k],{s:"w",a:Date.now(),bp:null,bd:"",ct:""});save("🎯 Dans ta wishlist")}
 function acquire(k,price,date,ct){var edit=S.items[k]&&S.items[k].s==="o",a0=edit&&S.items[k].a;S.items[k]=Object.assign({p:[]},S.items[k],{s:"o",a:Date.now(),bp:num(price),bd:date||today()});if(edit)S.items[k].a=a0;if(ct!=null)S.items[k].ct=ct;V.open=null;save(edit?"Achat modifié":"🎉 « "+card(k).n+" » est dans ta collection !")}
@@ -108,7 +121,7 @@ function renderStats(){
   $("mc").textContent="("+(w+o)+")";$("cc").textContent="("+CAT.length+")";
   $("stats").innerHTML='<div class="sb"><b>'+o+'</b><small>possédées</small></div><div class="sb"><b>'+w+'</b><small>recherchées</small></div><div class="sb"><b>'+eur(spent)+'</b><small>dépensés</small></div><div class="prog"><i style="width:'+pct+'%"></i></div><div class="mut" style="grid-column:1/-1;text-align:center">'+pct+' % du catalogue complété</div>'+
    (o?'<div class="sb val"><small>Valeur estimée</small><b>'+(seen?eur(val):"—")+'</b>'+(both?'<div class="'+(gain<0?"up":"dn")+'">'+(gain>0?"+":"")+eur(gain)+' par rapport à tes achats</div>':'')+'<small>'+(seen?"D'après le dernier prix relevé de "+seen+" carte"+(seen>1?"s":"")+" sur "+o:"Ajoute un prix avec « ＋ Prix » sur tes cartes possédées")+'</small></div>':'');
-  $("sets").innerHTML=SETS.slice(1).map(function(s){var a=CAT.filter(function(c){return c.s===s}),n=a.filter(function(c){return has[c.id]}).length;return{s:s,n:n,t:a.length}}).sort(function(a,b){return b.n/b.t-a.n/a.t}).map(function(x){
+  $("sets").innerHTML=SETS().slice(1).map(function(s){var a=CAT.filter(function(c){return c.s===s}),n=a.filter(function(c){return has[c.id]}).length;return{s:s,n:n,t:a.length}}).sort(function(a,b){return b.n/b.t-a.n/a.t}).map(function(x){
     return'<button type="button" class="set" data-s="'+esc(x.s)+'"><span>'+esc(x.s)+'</span><span class="prog"><i style="width:'+x.n/x.t*100+'%"></i></span><b>'+(x.n===x.t?"🏆 ":"")+x.n+"/"+x.t+'</b></button>'}).join("");
 }
 function btn(a,k,t,cl){return'<button type="button" class="btn '+(cl||"")+'" data-a="'+a+'" data-id="'+esc(k)+'">'+t+'</button>'}
@@ -124,27 +137,66 @@ function renderMine(){
   var ids=Object.keys(I).filter(function(k){var c=card(k);return c&&(V.mf==="all"||I[k].s===V.mf)&&(!V.q||match(c,V.q))});
   ids.sort(function(a,b){var A=card(a),B=card(b);
     if(V.ms==="az")return A.n.localeCompare(B.n,"fr");
-    if(V.ms==="code")return(A.c||"~").localeCompare(B.c||"~");
+    if(V.ms==="code")return cmpCode(A,B);
     if(V.ms==="pa"||V.ms==="pd"){var u=price(a),v=price(b);if(u==null||v==null)return u==null&&v==null?0:u==null?1:-1;return V.ms==="pa"?u-v:v-u}
     if(I[a].s!==I[b].s)return I[a].s==="w"?-1:1;return(I[b].a||0)-(I[a].a||0)});
   if(!ids.length){$("ml").innerHTML='<div class="empty">'+(V.q?"Aucune de tes cartes ne correspond.":"Rien ici pour l'instant.<br>Va dans le Catalogue et touche 🎯 ou ✅ sur une carte.")+'</div>';return}
   $("ml").innerHTML=ids.map(function(k){
     var c=card(k),it=I[k],ps=sp(it),l=ps[ps.length-1],p=ps[ps.length-2],tr="";
     if(l&&p&&p.p&&l.p!==p.p)tr=' <span class="'+(l.p>p.p?"up":"dn")+'">'+(l.p>p.p?"▲ ":"▼ ")+Math.abs((l.p-p.p)/p.p*100).toFixed(0)+'%</span> ';
-    var h='<div class="c '+it.s+'">'+img(c)+'<div class="b"><h3>'+esc(c.n)+'</h3><div class="mut">'+esc([c.c,c.s,"🇯🇵","PSA 10"].filter(Boolean).join(" · "))+'</div>';
+    var h='<div class="c '+it.s+'" data-k="'+esc(k)+'">'+img(c)+'<div class="b"><h3>'+esc(c.n)+'</h3><div class="mut">'+esc([c.c,c.s,"🇯🇵","PSA 10"].filter(Boolean).join(" · "))+'</div>';
     if(it.s==="o")h+='<div class="pr">✅ Acheté '+eur(it.bp)+(it.bd?' <span class="mut">le '+esc(fd(it.bd))+'</span>':'')+'</div>'+(l?'<div class="pr">Dernier prix : <b>'+eur(l.p)+'</b>'+(it.bp!=null?' <span class="'+(l.p<it.bp?"up":"dn")+'">('+(l.p>it.bp?"+":"")+eur(l.p-it.bp)+')</span>':'')+' '+spark(ps)+'</div>':'')+(it.ct?'<div class="lk"><a target="_blank" rel="noopener" href="https://www.psacard.com/cert/'+esc(it.ct)+'">🔎 Certificat PSA '+esc(it.ct)+'</a></div>':'')+'<div class="act2">'+btn("price",k,"＋ Prix")+btn("edit",k,"✏️ Modifier l'achat")+btn("tow",k,"↩︎ Remettre en wishlist")+btn("del",k,"🗑 Supprimer","del")+'</div>';
     else{var deal=l&&it.mx!=null&&l.p<=it.mx;
       h+='<div class="pr">Dernier prix : <b>'+(l?eur(l.p):"—")+'</b>'+tr+spark(ps)+(l?' <span class="mut">'+esc((l.s?l.s+" ":"")+fd(l.d))+'</span>':'')+'</div>'+(it.mx!=null?'<div class="pr '+(deal?"dn":"")+'">🎯 Max '+eur(it.mx)+(deal?" : <b>dans ton budget !</b>":"")+'</div>':'')+links(c,it)+'<div class="act2">'+btn("buy",k,"✅ Je l'ai !","ok")+btn("price",k,"＋ Prix")+btn("set",k,"⚙️ Budget / lien")+btn("del",k,"🗑 Supprimer","del")+'</div>'}
     return h+(V.open&&V.open.id===k?form(k,it):"")+'</div></div>'}).join("");
 }
 function status(id){var s="";Object.keys(S.items).forEach(function(k){if(k.split("#")[0]===id&&s!=="o")s=S.items[k].s});return s}
+function sheet(c){
+  return'<div class="sheet">'+img(c)+'<div><b>'+esc(c.n)+'</b><div class="mut">'+esc([c.f||c.c,c.s,setInfo(c.s).name].join(" · "))+'</div>'+
+   '<div class="mut">'+esc([typeLbl(c)||"SP",c.H||"","🇯🇵","PSA 10"].filter(Boolean).join(" · "))+'</div>'+
+   links(c,S.items[c.id]||{})+'<div class="act2">'+btn("sync",c.id,"🔄 Vérifier au catalogue officiel")+'</div></div></div>'}
 function renderCat(){
-  $("chips").innerHTML=SETS.map(function(s){return'<button type="button" class="chip'+(s===V.set?" on":"")+'" data-s="'+esc(s)+'">'+esc(s)+'</button>'}).join("");
-  var a=CAT.filter(function(c){var s=status(c.id);return(V.set==="Tous"||c.s===V.set)&&!(V.cf==="miss"&&s==="o")&&!(V.cf==="own"&&s!=="o")&&(!V.q||match(c,V.q))});
-  if(V.cs==="az")a.sort(function(x,y){return x.n.localeCompare(y.n,"fr")});else if(V.cs==="code")a.sort(function(x,y){return(x.c||"~").localeCompare(y.c||"~")});
-  $("cat").innerHTML=a.map(function(c){var s=status(c.id);return'<div class="k '+s+'">'+(s?'<span class="bd '+s+'">'+(s==="o"?"✅ Possédée":"🎯 Wishlist")+'</span>':'')+img(c)+'<div class="nm">'+esc(c.n)+'</div><div class="mut">'+esc((c.c||"code ?")+" · "+(c.s||""))+'</div><div class="ka"><button type="button" aria-label="Je la cherche" class="'+(s==="w"?"act":"")+'" data-a="w" data-id="'+c.id+'">🎯</button><button type="button" aria-label="Je la possède" class="'+(s==="o"?"act":"")+'" data-a="o" data-id="'+c.id+'">✅</button></div></div>'}).join("")||'<div class="empty">Aucune carte trouvée.'+(V.q?'<br><br><button type="button" class="btn" data-a="custom">Ajouter « '+esc(V.q)+' » à ma wishlist</button>':'')+'</div>';
+  $("chips").innerHTML=SETS().map(function(s){return'<button type="button" class="chip'+(s===V.set?" on":"")+'" data-s="'+esc(s)+'">'+esc(s)+'</button>'}).join("");
+  var a=CAT.filter(function(c){var s=status(c.id);return(V.set==="Tous"||c.s===V.set)&&!(V.cf==="miss"&&s==="o")&&!(V.cf==="own"&&s!=="o")&&!(V.tf&&V.tf!=="all"&&c.t!==V.tf)&&(!V.q||match(c,V.q))});
+  if(V.cs==="az")a.sort(function(x,y){return x.n.localeCompare(y.n,"fr")});else if(V.cs==="code")a.sort(cmpCode);
+  $("cat").innerHTML=a.map(function(c){var s=status(c.id);
+    return'<div class="k '+s+'" data-k="'+c.id+'">'+(s?'<span class="bd '+s+'">'+(s==="o"?"✅":"🎯")+'</span>':'')+img(c)+
+     '<div class="nm">'+esc(c.n)+(c.H?' <span class="vl">'+esc(c.H)+'</span>':'')+'</div>'+(c.t?'<div class="tg">'+esc(typeLbl(c))+'</div>':'')+
+     '<div class="mut">'+esc((c.f||c.c||"?")+" · "+setInfo(c.s).name)+'</div>'+
+     '<div class="ka"><button type="button" aria-label="Je la cherche" class="'+(s==="w"?"act":"")+'" data-a="w" data-id="'+c.id+'">🎯</button><button type="button" aria-label="Je la possède" class="'+(s==="o"?"act":"")+'" data-a="o" data-id="'+c.id+'">✅</button></div>'+
+     (V.open===c.id?sheet(c):"")+'</div>'}).join("")||'<div class="empty">Aucune carte trouvée.'+(V.q?'<br><br><button type="button" class="btn" data-a="custom">Ajouter « '+esc(V.q)+' » à ma wishlist</button>':'')+'</div>';
 }
-
+// ----- Classement officiel : lit le catalogue japonais officiel (champ 入手情報 = produit d'origine) -----
+function parseOFF(html,code){
+  var d=new DOMParser().parseFromString(html,"text/html"),out=[];
+  d.querySelectorAll(".resultCol").forEach(function(x){
+    var col=x.querySelector(".col-2")||x,num=((col.querySelector(".number")||{}).textContent||"").replace(/\s+/g,"");
+    if(num!==code)return;
+    var im=col.querySelector("img"),src=im?(im.getAttribute("src")||""):"",f=((/([A-Z0-9]+-\d+(?:_p\d+)?)\.png/i.exec(src)||[])[1])||"";
+    var rk=((col.querySelector(".rarity")||{}).textContent||"").replace(/\s+/g,""),txt=((col.querySelector("dl")||col).textContent||"").replace(/\s+/g," ");
+    var m=/【([A-Z]+-?\d+)】/.exec(txt);if(!m)return;
+    var t=/SPカード|SPCARD/i.test(rk)?"sp":/LEADER/i.test(rk)?"leader":/FlagshipBattle/i.test(txt)?"flagship":"sp";
+    out.push({f:f||code,s:setNum(m[1]),t:t,H:((txt.match(/FlagshipBattle([A-Za-z]+\d{4})/)||[])[1]||"")});
+  });
+  return out;
+}
+function accept(c,o){var w="";
+  if(c.i&&c.i.indexOf("data:")!==0){var m=/([A-Z0-9]+-\d+(?:_p\d+)?)\.png/i.exec(c.i);if(m&&m[1]!==o.f)w="image actuelle "+m[1]+" ≠ "+o.f}
+  if(w){console.warn("SKIP",c.id,c.c,c.n,w,o);return false}
+  Object.assign(c,OF[c.id]={f:o.f,s:o.s,t:o.t,H:o.H});applyOF(c,OF[c.id]);return true}
+var busy=false,idx=0;
+async function syncAll(){
+  if(busy)return;busy=true;
+  try{for(;idx<CAT.length;idx++){var c=CAT[idx];if(OF[c.id])continue;
+      var raw=c.c||"",code=raw.replace(/_p\d+$/,"");if(!/^(OP|EB|PRB|ST)\d+-\d+$/.test(code))continue;
+      var h=await(await fetch("https://www.onepiece-cardgame.com/cardlist/?freewords="+encodeURIComponent(raw))).text(),rs=parseOFF(h,code);
+      if(rs.length===1)accept(c,rs[0]);else if(rs.length===2&&rs[0].f===rs[1].f)accept(c,rs[0]);else if(rs.length)console.warn("AMBIGU",c.id,c.c,rs);
+      if(idx%5===4){saveOF();refreshSets();render()}
+      await new Promise(function(z){setTimeout(z,150)});
+    }
+  }catch(e){console.warn("sync arrêté",e)}
+  saveOF();busy=false;refreshSets();render();
+}
 // ----- Clics -----
 function tab(t){document.querySelectorAll(".tab").forEach(function(x){x.classList.toggle("on",x.dataset.t===t)});$("pm").hidden=t!=="pm";$("pc").hidden=t!=="pc";window.scrollTo(0,0)}
 document.querySelectorAll(".tab").forEach(function(b){b.onclick=function(){tab(b.dataset.t)}});
@@ -155,13 +207,14 @@ $("chips").onclick=function(e){var b=e.target.closest("button");if(b){V.set=b.da
 $("sets").onclick=function(e){var b=e.target.closest("button");if(!b)return;V.set=b.dataset.s;V.cf="miss";$("cf").querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x.dataset.f==="miss")});clearTimeout(qt);V.q="";$("q").value="";$("qx").hidden=true;render();tab("pc")};
 var qt;$("q").oninput=function(){var v=this.value;$("qx").hidden=!v;clearTimeout(qt);qt=setTimeout(function(){V.q=v.trim();render()},120)};
 $("qx").onclick=function(){clearTimeout(qt);$("q").value="";V.q="";this.hidden=true;render();$("q").focus()};
-$("cat").onclick=function(e){var b=e.target.closest("button");if(!b){zoom(e);return}var a=b.dataset.a,id=b.dataset.id;
+$("cat").onclick=function(e){var b=e.target.closest("button");if(!b){var k=e.target.closest(".k");if(k){V.open=V.open===k.dataset.k?null:k.dataset.k;renderCat()}else zoom(e);return}var a=b.dataset.a,id=b.dataset.id;
+  if(a==="sync"){var c=CAT.filter(function(x){return x.id===id})[0],code=(c.c||"").replace(/_p\d+$/,"");delete OF[id];fetch("https://www.onepiece-cardgame.com/cardlist/?freewords="+encodeURIComponent(c.c)).then(function(r){return r.text()}).then(function(h){var rs=parseOFF(h,code);if(rs.length===1&&accept(c,rs[0])){toast("✅ "+rs[0].f+" · "+rs[0].s)}else if(rs.length>1&&rs[0].f===rs[1].f&&accept(c,rs[0])){toast("✅ "+rs[0].f+" · "+rs[0].s)}else toast("Plusieurs versions possibles : voir la console");refreshSets();render()}).catch(function(){toast("⚠️ Site officiel injoignable")});return}
   if(a==="custom"){var k="x"+Date.now();S.items[k]={s:"w",a:Date.now(),p:[],x:{n:V.q,c:"",s:"",i:""}};save("🎯 Carte ajoutée");return}
   var s=status(id),key=Object.keys(S.items).filter(function(k){return k.split("#")[0]===id&&S.items[k].s===s})[0]||id;
   if(s===a)remove(key);
   else if(a==="o")acquire(key,null,today());
   else if(!s||confirm("Tu possèdes déjà cette carte. La remettre en wishlist ?"))wish(key)};
-$("ml").onclick=function(e){var b=e.target.closest("button");if(!b){zoom(e);return}var a=b.dataset.a,id=b.dataset.id,it=S.items[id];
+$("ml").onclick=function(e){var b=e.target.closest("button");if(!b){var k=e.target.closest(".c");if(k){V.open=V.open===k.dataset.k?null:k.dataset.k;renderMine()}else zoom(e);return}var a=b.dataset.a,id=b.dataset.id,it=S.items[id];
   if(a==="buy"||a==="edit"||a==="price"||a==="set"){V.open={id:id,m:a};renderMine();$("fp").focus()}
   else if(a==="cancel"){V.open=null;renderMine()}
   else if(a==="saveb")acquire(id,$("fp").value,$("fd").value,$("fc").value.replace(/\D/g,""));
@@ -179,5 +232,7 @@ $("bx").onclick=function(){var a=document.createElement("a");a.href=URL.createOb
 $("br").onclick=function(){$("bf").click()};
 $("bf").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);if(!d||(d.v!==2&&!Array.isArray(d.cards)))throw 0;if(!confirm("Remplacer tes données actuelles par cette sauvegarde ?"))return;apply(d);save("Données restaurées")}catch(e){toast("⚠️ Fichier invalide")}};r.readAsText(f);this.value=""};
 if(typeof navigator!=="undefined"&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
+if(typeof navigator!=="undefined"&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
+syncAll();
 init();
 })();

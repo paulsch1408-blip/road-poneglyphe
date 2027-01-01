@@ -14,7 +14,7 @@ var M={};CAT.forEach(function(c){M[c.id]=c});
 var SETS=["Tous"].concat(CAT.map(function(c){return c.s}).filter(function(v,i,a){return v&&a.indexOf(v)===i}));
 // items[clé] : s "w"=cherchée / "o"=possédée, a=ajout, p=prix relevés, bp/bd=achat, mx=budget, cm=lien Cardmarket, x=carte hors catalogue
 // Une clé "c12#2" désigne un autre exemplaire de la carte c12.
-var S={items:{},recent:[]},ref=null,unsub=null;
+var S={items:{},recent:[]},ref=null,unsub=null,last="{}",saves=0;
 var V={q:"",mf:"all",ms:"recent",cf:"all",cs:"def",set:"Tous",open:null};
 function card(k){return M[k]||M[k.split("#")[0]]||(S.items[k]&&S.items[k].x)||null}
 
@@ -35,13 +35,19 @@ function migrate(d){
 function pack(){return copy({v:2,items:S.items,recent:S.recent})}
 function apply(d){
   if(d.v!==2)try{localStorage.setItem("op-wl-ancien",JSON.stringify({cards:d.cards||[],recent:d.recent||[],owned:d.owned||[]}))}catch(e){}
-  var m=migrate(d);S.items=m.items;S.recent=m.recent}
+  var m=migrate(d);S.items=m.items;S.recent=m.recent;last=JSON.stringify(S.items);$("toast").hidden=true}
 var toastT;
-function toast(m){var t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){t.hidden=true},2500)}
-function save(msg){
-  render();if(msg)toast(msg);
+function toast(m,prev){var t=$("toast");t.innerHTML=esc(m)+(prev?' <button type="button">↩︎ Annuler</button>':"");
+  t.onclick=function(e){if(!prev||!e.target.closest("button"))return;S.items=JSON.parse(prev);V.open=null;save("Action annulée",true)};
+  t.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){t.hidden=true},prev?7000:2500)}
+function canon(o){return JSON.stringify(o,function(k,v){return v&&typeof v==="object"&&!Array.isArray(v)?Object.keys(v).sort().reduce(function(a,x){a[x]=v[x];return a},{}):v})}
+function pending(v){try{if(v)localStorage.setItem("op-wl-attente","1");else localStorage.removeItem("op-wl-attente")}catch(e){}}
+function isPending(){try{return localStorage.getItem("op-wl-attente")==="1"}catch(e){return false}}
+function save(msg,noUndo){
+  var prev=last,n=++saves;last=JSON.stringify(S.items);pending(true);
+  render();if(msg)toast(msg,!noUndo&&prev!==last?prev:null);
   try{localStorage.setItem("op-wl",JSON.stringify(pack()))}catch(e){}
-  if(ref)ref.set(pack()).then(function(){$("st").textContent="☁️ Synchronisé entre tes appareils."}).catch(function(){$("st").textContent="⚠️ Sauvegarde cloud impossible (copie gardée dans ce navigateur)"});
+  if(ref)ref.set(pack()).then(function(){if(n===saves)pending(false);$("st").textContent="☁️ Synchronisé entre tes appareils."}).catch(function(){$("st").textContent="⚠️ Sauvegarde cloud impossible (copie gardée dans ce navigateur)"});
 }
 
 // ----- Connexion Google et synchronisation -----
@@ -56,11 +62,14 @@ async function startCloud(u){
   var r=firebase.firestore().doc(DOCPATH),d=null,cloud=false;
   try{var s=await r.get();if(s.exists){d=s.data();cloud=true}}
   catch(e){$("st").textContent="⚠️ Accès cloud refusé. Mode local.";loadLocal();return}
-  ref=r;if(!d)d=readLocal();if(d)apply(d);
+  var mine=readLocal(),push=false;
+  if(cloud&&isPending()&&mine){if(canon(migrate(mine).items)!==canon(migrate(d).items)&&confirm("Cet appareil a des changements pas encore synchronisés.\n\nOK : les garder et les envoyer.\nAnnuler : reprendre la version en ligne.")){d=mine;push=true}else pending(false)}
+  ref=r;if(!d)d=mine;if(d)apply(d);
+  try{if(d)localStorage.setItem("op-wl",JSON.stringify(pack()))}catch(e){}
   $("st").textContent="☁️ Synchronisé ("+u.email+")";render();
-  if(d&&(!cloud||d.v!==2))ref.set(pack()).catch(function(){$("st").textContent="⚠️ Sauvegarde cloud impossible"});
+  if(d&&(!cloud||push||d.v!==2))ref.set(pack()).then(function(){pending(false)}).catch(function(){$("st").textContent="⚠️ Sauvegarde cloud impossible"});
   if(unsub)unsub();
-  unsub=ref.onSnapshot(function(s){if(s.metadata.hasPendingWrites||!s.exists)return;var n=s.data();if(JSON.stringify(migrate(n).items)===JSON.stringify(S.items))return;apply(n);render()},function(){});
+  unsub=ref.onSnapshot(function(s){if(s.metadata.hasPendingWrites||!s.exists)return;var n=s.data();if(canon(migrate(n).items)===canon(S.items))return;apply(n);render()},function(){});
 }
 function init(){
   try{firebase.initializeApp(FIREBASE_CONFIG)}catch(e){loadLocal();$("st").textContent="Données enregistrées dans ce navigateur uniquement.";return}
@@ -86,25 +95,28 @@ function links(c,it){
 function spark(ps){if(ps.length<2)return"";var v=ps.map(function(x){return x.p}),mn=Math.min.apply(0,v),r=(Math.max.apply(0,v)-mn)||1;
   return'<svg width="80" height="20" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.6" points="'+v.map(function(y,i){return(i/(v.length-1)*80).toFixed(1)+","+(19-(y-mn)/r*18).toFixed(1)}).join(" ")+'"/></svg>'}
 function img(c){return c.i?'<img loading="lazy" decoding="async" src="'+esc(c.i)+'" alt="'+esc(c.n)+'" data-z="1">':""}
-function wish(k){S.items[k]=Object.assign({p:[]},S.items[k],{s:"w",a:Date.now(),bp:null,bd:""});save("🎯 Dans ta wishlist")}
-function acquire(k,price,date){S.items[k]=Object.assign({p:[]},S.items[k],{s:"o",a:Date.now(),bp:num(price),bd:date||today()});V.open=null;save("🎉 « "+card(k).n+" » est dans ta collection !")}
+function wish(k){S.items[k]=Object.assign({p:[]},S.items[k],{s:"w",a:Date.now(),bp:null,bd:"",ct:""});save("🎯 Dans ta wishlist")}
+function acquire(k,price,date,ct){var edit=S.items[k]&&S.items[k].s==="o",a0=edit&&S.items[k].a;S.items[k]=Object.assign({p:[]},S.items[k],{s:"o",a:Date.now(),bp:num(price),bd:date||today()});if(edit)S.items[k].a=a0;if(ct!=null)S.items[k].ct=ct;V.open=null;save(edit?"Achat modifié":"🎉 « "+card(k).n+" » est dans ta collection !")}
 function remove(k){if(!confirm("Supprimer « "+card(k).n+" » de ta liste ?"))return;delete S.items[k];V.open=null;save("Carte supprimée")}
 
 // ----- Affichage -----
 function render(){renderStats();renderMine();renderCat()}
 function renderStats(){
-  var w=0,o=0,spent=0,has={};
-  Object.keys(S.items).forEach(function(k){if(!card(k))return;var it=S.items[k];if(it.s==="o"){o++;spent+=Number(it.bp)||0;var b=k.split("#")[0];if(M[b])has[b]=1}else w++});
+  var w=0,o=0,spent=0,val=0,seen=0,gain=0,both=0,has={};
+  Object.keys(S.items).forEach(function(k){if(!card(k))return;var it=S.items[k];if(it.s==="o"){o++;spent+=Number(it.bp)||0;var l=lp(it);if(l!=null){val+=l;seen++;if(it.bp!=null){gain+=l-it.bp;both++}}var b=k.split("#")[0];if(M[b])has[b]=1}else w++});
   var pct=CAT.length?Math.round(Object.keys(has).length/CAT.length*100):0;
   $("mc").textContent="("+(w+o)+")";$("cc").textContent="("+CAT.length+")";
-  $("stats").innerHTML='<div class="sb"><b>'+o+'</b><small>possédées</small></div><div class="sb"><b>'+w+'</b><small>recherchées</small></div><div class="sb"><b>'+eur(spent)+'</b><small>dépensés</small></div><div class="prog"><i style="width:'+pct+'%"></i></div><div class="mut" style="grid-column:1/-1;text-align:center">'+pct+' % du catalogue complété</div>';
+  $("stats").innerHTML='<div class="sb"><b>'+o+'</b><small>possédées</small></div><div class="sb"><b>'+w+'</b><small>recherchées</small></div><div class="sb"><b>'+eur(spent)+'</b><small>dépensés</small></div><div class="prog"><i style="width:'+pct+'%"></i></div><div class="mut" style="grid-column:1/-1;text-align:center">'+pct+' % du catalogue complété</div>'+
+   (o?'<div class="sb val"><small>Valeur estimée</small><b>'+(seen?eur(val):"—")+'</b>'+(both?'<div class="'+(gain<0?"up":"dn")+'">'+(gain>0?"+":"")+eur(gain)+' par rapport à tes achats</div>':'')+'<small>'+(seen?"D'après le dernier prix relevé de "+seen+" carte"+(seen>1?"s":"")+" sur "+o:"Ajoute un prix avec « ＋ Prix » sur tes cartes possédées")+'</small></div>':'');
+  $("sets").innerHTML=SETS.slice(1).map(function(s){var a=CAT.filter(function(c){return c.s===s}),n=a.filter(function(c){return has[c.id]}).length;return{s:s,n:n,t:a.length}}).sort(function(a,b){return b.n/b.t-a.n/a.t}).map(function(x){
+    return'<button type="button" class="set" data-s="'+esc(x.s)+'"><span>'+esc(x.s)+'</span><span class="prog"><i style="width:'+x.n/x.t*100+'%"></i></span><b>'+(x.n===x.t?"🏆 ":"")+x.n+"/"+x.t+'</b></button>'}).join("");
 }
 function btn(a,k,t,cl){return'<button type="button" class="btn '+(cl||"")+'" data-a="'+a+'" data-id="'+esc(k)+'">'+t+'</button>'}
 function form(k,it){
   var m=V.open.m,price=function(l,v){return'<label>'+l+'<input type="number" step="0.01" min="0" inputmode="decimal" id="fp" value="'+(v!=null?v:"")+'"></label>'},date=function(v){return'<label>Date<input type="date" id="fd" value="'+esc(v)+'"></label>'};
   var h=m==="price"?price("Prix vu €")+date(today())+'<label>Site<select id="fs"><option>Cardmarket</option><option>Vinted</option></select></label>'+btn("savep",k,"Ajouter","ok")
    :m==="set"?price("Prix maximum €",it.mx)+'<label>Lien Cardmarket de la carte<input type="url" id="fu" value="'+esc(it.cm)+'"></label>'+btn("saves",k,"Enregistrer","ok")
-   :price("Prix payé €",it.bp)+date(it.bd||today())+btn("saveb",k,"Valider ✅","ok");
+   :price("Prix payé €",it.bp)+date(it.bd||today())+'<label>N° certificat PSA (facultatif)<input id="fc" inputmode="numeric" value="'+esc(it.ct)+'"></label>'+btn("saveb",k,"Valider ✅","ok");
   return'<div class="form">'+h+btn("cancel",k,"Annuler")+'</div>';
 }
 function renderMine(){
@@ -120,7 +132,7 @@ function renderMine(){
     var c=card(k),it=I[k],ps=sp(it),l=ps[ps.length-1],p=ps[ps.length-2],tr="";
     if(l&&p&&p.p&&l.p!==p.p)tr=' <span class="'+(l.p>p.p?"up":"dn")+'">'+(l.p>p.p?"▲ ":"▼ ")+Math.abs((l.p-p.p)/p.p*100).toFixed(0)+'%</span> ';
     var h='<div class="c '+it.s+'">'+img(c)+'<div class="b"><h3>'+esc(c.n)+'</h3><div class="mut">'+esc([c.c,c.s,"🇯🇵","PSA 10"].filter(Boolean).join(" · "))+'</div>';
-    if(it.s==="o")h+='<div class="pr">✅ Acheté '+eur(it.bp)+(it.bd?' <span class="mut">le '+esc(fd(it.bd))+'</span>':'')+'</div>'+(l?'<div class="mut">Dernier prix relevé : '+eur(l.p)+'</div>':'')+'<div class="act2">'+btn("edit",k,"✏️ Modifier l'achat")+btn("tow",k,"↩︎ Remettre en wishlist")+btn("del",k,"🗑 Supprimer","del")+'</div>';
+    if(it.s==="o")h+='<div class="pr">✅ Acheté '+eur(it.bp)+(it.bd?' <span class="mut">le '+esc(fd(it.bd))+'</span>':'')+'</div>'+(l?'<div class="pr">Dernier prix : <b>'+eur(l.p)+'</b>'+(it.bp!=null?' <span class="'+(l.p<it.bp?"up":"dn")+'">('+(l.p>it.bp?"+":"")+eur(l.p-it.bp)+')</span>':'')+' '+spark(ps)+'</div>':'')+(it.ct?'<div class="lk"><a target="_blank" rel="noopener" href="https://www.psacard.com/cert/'+esc(it.ct)+'">🔎 Certificat PSA '+esc(it.ct)+'</a></div>':'')+'<div class="act2">'+btn("price",k,"＋ Prix")+btn("edit",k,"✏️ Modifier l'achat")+btn("tow",k,"↩︎ Remettre en wishlist")+btn("del",k,"🗑 Supprimer","del")+'</div>';
     else{var deal=l&&it.mx!=null&&l.p<=it.mx;
       h+='<div class="pr">Dernier prix : <b>'+(l?eur(l.p):"—")+'</b>'+tr+spark(ps)+(l?' <span class="mut">'+esc((l.s?l.s+" ":"")+fd(l.d))+'</span>':'')+'</div>'+(it.mx!=null?'<div class="pr '+(deal?"dn":"")+'">🎯 Max '+eur(it.mx)+(deal?" : <b>dans ton budget !</b>":"")+'</div>':'')+links(c,it)+'<div class="act2">'+btn("buy",k,"✅ Je l'ai !","ok")+btn("price",k,"＋ Prix")+btn("set",k,"⚙️ Budget / lien")+btn("del",k,"🗑 Supprimer","del")+'</div>'}
     return h+(V.open&&V.open.id===k?form(k,it):"")+'</div></div>'}).join("");
@@ -140,6 +152,7 @@ document.querySelectorAll(".tab").forEach(function(b){b.onclick=function(){tab(b
 $("ms").onchange=function(){V.ms=this.value;renderMine()};
 $("cs").onchange=function(){V.cs=this.value;renderCat()};
 $("chips").onclick=function(e){var b=e.target.closest("button");if(b){V.set=b.dataset.s;renderCat()}};
+$("sets").onclick=function(e){var b=e.target.closest("button");if(!b)return;V.set=b.dataset.s;V.cf="miss";$("cf").querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x.dataset.f==="miss")});clearTimeout(qt);V.q="";$("q").value="";$("qx").hidden=true;render();tab("pc")};
 var qt;$("q").oninput=function(){var v=this.value;$("qx").hidden=!v;clearTimeout(qt);qt=setTimeout(function(){V.q=v.trim();render()},120)};
 $("qx").onclick=function(){clearTimeout(qt);$("q").value="";V.q="";this.hidden=true;render();$("q").focus()};
 $("cat").onclick=function(e){var b=e.target.closest("button");if(!b){zoom(e);return}var a=b.dataset.a,id=b.dataset.id;
@@ -151,12 +164,12 @@ $("cat").onclick=function(e){var b=e.target.closest("button");if(!b){zoom(e);ret
 $("ml").onclick=function(e){var b=e.target.closest("button");if(!b){zoom(e);return}var a=b.dataset.a,id=b.dataset.id,it=S.items[id];
   if(a==="buy"||a==="edit"||a==="price"||a==="set"){V.open={id:id,m:a};renderMine();$("fp").focus()}
   else if(a==="cancel"){V.open=null;renderMine()}
-  else if(a==="saveb")acquire(id,$("fp").value,$("fd").value);
+  else if(a==="saveb")acquire(id,$("fp").value,$("fd").value,$("fc").value.replace(/\D/g,""));
   else if(a==="savep"){var v=num($("fp").value);if(v==null){toast("Indique un prix");return}it.p=(it.p||[]).concat([{d:$("fd").value||today(),p:v,s:$("fs").value}]);V.open=null;save("Prix ajouté")}
   else if(a==="saves"){var u=$("fu").value.trim().split(/[?#]/)[0];
     if(u&&!/^https:\/\/www\.cardmarket\.com\/[a-z]{2}\/OnePiece\/Products\/Singles\//.test(u)){toast("Ce n'est pas le lien d'une carte Cardmarket");return}
     it.mx=num($("fp").value);it.cm=u;V.open=null;save("Budget et lien enregistrés")}
-  else if(a==="tow"){if(confirm("Remettre en wishlist ? Le prix d'achat sera effacé."))wish(id)}
+  else if(a==="tow"){if(confirm("Remettre en wishlist ? Les infos d'achat seront effacées."))wish(id)}
   else if(a==="del")remove(id)};
 function zoom(e){var i=e.target.closest("img[data-z]");if(!i)return;var z=document.createElement("div");z.id="zoom";z.innerHTML='<img src="'+esc(i.src)+'" alt="">';z.onclick=function(){z.remove()};document.body.appendChild(z)}
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&$("zoom"))$("zoom").remove()});
@@ -165,5 +178,6 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&$("zoom"))$
 $("bx").onclick=function(){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(pack(),null,1)],{type:"application/json"}));a.download="road-poneglyphe-"+today()+".json";a.click();toast("Sauvegarde téléchargée")};
 $("br").onclick=function(){$("bf").click()};
 $("bf").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);if(!d||(d.v!==2&&!Array.isArray(d.cards)))throw 0;if(!confirm("Remplacer tes données actuelles par cette sauvegarde ?"))return;apply(d);save("Données restaurées")}catch(e){toast("⚠️ Fichier invalide")}};r.readAsText(f);this.value=""};
+if(typeof navigator!=="undefined"&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
 init();
 })();

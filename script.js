@@ -184,11 +184,10 @@ function sp(it){return(it.p||[]).slice().sort(function(a,b){return a.d<b.d?-1:a.
 function lp(it){var p=sp(it);return p.length?p[p.length-1].p:null}
 function clean(n){return n.replace(/\s*\([^)]*\)/g,"").replace(/"/g,"").replace(/\./g," ").trim()}
 function links(c,it){
-  var name=clean(c.n),court=name.split(/\s+/).pop();
-  var a=function(u,t){return'<a target="_blank" rel="noopener" href="'+esc(u)+'">'+t+'</a>'};
-  var v=function(s){return"https://www.vinted.fr/catalog?search_text="+encodeURIComponent(s)+"&order=newest_first"+""};
-  var cm="https://www.cardmarket.com/fr/OnePiece/Products/Search?searchString="+encodeURIComponent(c.c||name);
-  return'<div class="lk">'+a(v(name+" "+(c.c||"")+" psa 10"),"Vinted précis")+a(v(court+" one piece psa 10"),"Vinted large")+a(cm,"Cardmarket")+'</div>';
+  var name=clean(c.n);
+  var code=((c.f||c.c||"").replace(/_p\d+$/,"")||"").trim();
+  var q=(name+(code?" "+code:"")+" psa 10").trim();
+  return'<div class="lk one"><a target="_blank" rel="noopener" href="'+esc("https://www.vinted.fr/catalog?search_text="+encodeURIComponent(q)+"&order=newest_first")+'">🔍 Vinted : '+esc(q)+'</a></div>';
 }
 function spark(ps){if(ps.length<2)return"";var v=ps.map(function(x){return x.p}),mn=Math.min.apply(0,v),r=(Math.max.apply(0,v)-mn)||1;
   return'<svg width="80" height="20" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.6" points="'+v.map(function(y,i){return(i/(v.length-1)*80).toFixed(1)+","+(19-(y-mn)/r*18).toFixed(1)}).join(" ")+'"/></svg>'}

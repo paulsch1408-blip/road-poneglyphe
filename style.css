@@ -120,3 +120,7 @@ body.modal{overflow:hidden}
 
 h1 .logo{display:block;width:min(560px,92%);height:auto;margin:0 auto;filter:drop-shadow(0 3px 8px rgba(0,0,0,.35))}
 @media (max-width:420px){h1 .logo{width:94%}}
+
+.lk.one{display:block}
+.lk.one a{display:block;width:100%;text-align:center;padding:12px 10px;font-size:14px}
+#card .lk.one{grid-template-columns:1fr}

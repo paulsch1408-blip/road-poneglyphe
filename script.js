@@ -7,6 +7,11 @@ var nm=function(s){return String(s||"").toLowerCase().normalize("NFD").replace(/
 var eur=function(v){return v==null||isNaN(v)?"—":Number(v).toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" €"};
 var fd=function(d){return d?String(d).split("-").reverse().join("/"):""};
 var today=function(){return new Date().toISOString().slice(0,10)};
+var PX="https://optcg-api.arjunbansal-ai.workers.dev/images/";
+function imgURL(id){return PX+encodeURIComponent(id)}
+function pxu(u){var m=/cardlist\/card\/([A-Za-z0-9_]+)\.png/.exec(u||"");return m?imgURL(m[1]):u}
+var OFFI="https://www.onepiece-cardgame.com/images/cardlist/card/";
+var LINKS=1,urlOf=function(u){return LINKS?'<a target="_blank" rel="noopener" href="'+esc(u)+'">'+esc(u)+'</a>':esc(u)};
 var OF={};try{OF=JSON.parse(localStorage.getItem("op-officiel"))||{}}catch(e){}
 function saveOF(){try{localStorage.setItem("op-officiel",JSON.stringify(OF))}catch(e){}}
 var num=function(v){var n=parseFloat(String(v==null?"":v).replace(",","."));return isNaN(n)||n<0?null:n};
@@ -78,17 +83,19 @@ var EXTRA=[
 ["OP17-048_p2","Shiki","F","2027"],["OP18-119_p3","Saint Shamrock","F","2027"]
 ];
 CAT.forEach(function(c){if(!c.t)c.t="sp"});
-var M={};CAT.forEach(function(c){M[c.id]=c});
+var M={};CAT.forEach(function(c){if(OF[c.id])ofImg(c);M[c.id]=c});
 var ids={};CAT.forEach(function(c){ids[c.id]=1});
 EXTRA.forEach(function(x,i){
   var f=x[0],base=f.replace(/_p\d+$/,"");
   if(ids[f])return;
   var same=CAT.filter(function(c){return (c.f||c.c)===f})[0];if(same)return;
-  var card={id:"e"+i,c:f,n:x[1],s:(ids[base]?M[base].s:setNum(base)),t:x[2]==="L"?"leader":"flagship",H:x[3]||"",i:"https://www.onepiece-cardgame.com/images/cardlist/card/"+f+".png",o:null};
+  var card={id:"e"+i,c:f,n:x[1],s:(ids[base]?M[base].s:setNum(base)),t:x[2]==="L"?"leader":"flagship",H:x[3]||"",i:imgURL(f),io:"",o:null};
+  if(ids[base]&&M[base]&&M[base].i&&M[base].i.indexOf("data:")!==0)card.io=M[base].i;
   CAT.push(card);M[card.id]=card;
 });
 CAT.forEach(function(c){M[c.id]=c;if(OF[c.id])applyOF(c,OF[c.id])});
-function applyOF(c,o){if(!c.io)c.io=c.i||"";c.s=o.s;c.f=o.f;c.t=o.t;c.H=o.H||"";c.i="https://www.onepiece-cardgame.com/images/cardlist/card/"+o.f+".png"}
+function applyOF(c,o){if(!c.io)c.io=c.i||"";c.s=o.s;c.f=o.f;c.t=o.t;c.H=o.H||"";c.i=imgURL(o.f)}
+function ofImg(c){if(OF[c.id])c.i=imgURL(OF[c.id].f)}
 function SETS(){return["Tous"].concat(CAT.map(function(c){return c.s}).filter(function(v,i,a){return a.indexOf(v)===i}).sort(function(a,b){return setOrder(a)-setOrder(b)}))}
 function refreshSets(){if(V.set!=="Tous"&&!CAT.some(function(c){return c.s===V.set}))V.set="Tous"}
 // items[clé] : s "w"=cherchée / "o"=possédée, a=ajout, p=prix relevés, bp/bd=achat, mx=budget, cm=lien Cardmarket, x=carte hors catalogue
@@ -175,8 +182,8 @@ function spark(ps){if(ps.length<2)return"";var v=ps.map(function(x){return x.p})
   return'<svg width="80" height="20" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.6" points="'+v.map(function(y,i){return(i/(v.length-1)*80).toFixed(1)+","+(19-(y-mn)/r*18).toFixed(1)}).join(" ")+'"/></svg>'}
 function cmpCode(a,b){var u=a.f||a.c||"",v=b.f||b.c||"";if(u.replace(/_p.*/,"")!==v.replace(/_p.*/,""))return u.localeCompare(v);return(+(/_p(\d+)/.exec(u)||[0,0])[1])-(+(/_p(\d+)/.exec(v)||[0,0])[1])}
 function typeLbl(c){return({sp:"SP",leader:"Leader alt",flagship:"Flagship"})[c.t]||""}
-function img(c){return c.i?'<img loading="lazy" decoding="async" src="'+esc(c.i)+'" alt="'+esc(c.n)+'" data-o="'+esc(c.io||"")+'" onerror="if(this.dataset.fb)return;this.dataset.fb=1;this.src=this.dataset.o">':""}
-function bigImg(c){var u=c.i||"";if(!u)return"";return'<img src="'+esc(u)+'" alt="'+esc(c.n)+'" data-z="1" decoding="sync" onerror="if(this.dataset.fb){this.remove()}else{this.dataset.fb=1;this.src=this.dataset.o}">'}
+function img(c){var alt=esc(c.n.replace(/"/g,""));if(!c.i)return"";return'<img loading="lazy" decoding="async" src="'+esc(pxu(c.i))+'" alt="'+alt+'" data-o="'+esc(c.io||"")+'" onerror="if(this.dataset.fb)return;this.dataset.fb=1;if(this.dataset.o){this.src=this.dataset.o}else{this.classList.add(\'noimg\');this.alt=\'\'}">'}
+function bigImg(c){var u=c.i||"";if(!u)return"";return'<img src="'+esc(pxu(u))+'" alt="'+esc(c.n.replace(/"/g,""))+'" data-z="1" decoding="sync" data-o="'+esc(c.io||"")+'" onerror="if(this.dataset.fb)return;this.dataset.fb=1;if(this.dataset.o){this.src=this.dataset.o}else{this.classList.add(\'noimg\');this.alt=\'\'}">'}
 function wish(k){S.items[k]=Object.assign({p:[]},S.items[k],{s:"w",a:Date.now(),bp:null,bd:"",ct:""});save("🎯 Dans ta wishlist")}
 function acquire(k,price,date,ct){var edit=S.items[k]&&S.items[k].s==="o",a0=edit&&S.items[k].a;S.items[k]=Object.assign({p:[]},S.items[k],{s:"o",a:Date.now(),bp:num(price),bd:date||today()});if(edit)S.items[k].a=a0;if(ct!=null)S.items[k].ct=ct;V.open=null;save(edit?"Achat modifié":"🎉 « "+card(k).n+" » est dans ta collection !")}
 function remove(k){if(!confirm("Supprimer « "+card(k).n+" » de ta liste ?"))return;delete S.items[k];V.open=null;save("Carte supprimée")}
@@ -214,9 +221,10 @@ function openCard(k){
       ((l||it.mx!=null)?'<div class="crow"><span>Prix</span><b>'+(l?eur(l.p):"—")+'</b><small>'+(it.mx!=null?"max "+eur(it.mx):"dernier relevé")+'</small></div>':'')+
     '</div>'+
     '<div class="cactions">'+btn("zoom",k,"🔍 Agrandir")+btn("wish",k,S.items[k]&&S.items[k].s==="w"?"🎯 Retirer de la wishlist":"🎯 Wishlist")+btn("own",k,S.items[k]&&S.items[k].s==="o"?"✅ Possédée":"✅ Je l’ai","ok")+'</div>'+
-    links(c,it)+'</div>';
+    '<div class="craw"><button type="button" class="btn" data-a="link" data-id="'+esc(k)+'">🔗 Voir sur le site officiel</button></div>'+links(c,it)+'</div>';
   root.hidden=false;document.body.classList.add("modal");
   root.querySelector(".x").onclick=closeCard;
+  root.querySelector('[data-a="link"]').onclick=function(){window.open('https://www.onepiece-cardgame.com/cardlist/?freewords='+encodeURIComponent((c.f||c.c).replace(/_p\d+$/,'')),'_blank','noopener')};
   root.querySelector('[data-a="zoom"]').onclick=function(){zoom(root.querySelector(".cbody img"))};
   root.querySelector('[data-a="wish"]').onclick=function(){closeCard();toggleFrom(k,"w")};
   root.querySelector('[data-a="own"]').onclick=function(){closeCard();toggleFrom(k,"o")};

@@ -113,3 +113,7 @@ body.modal{overflow:hidden}
 #card .lk a{text-align:center;padding:11px 6px;border-radius:13px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);text-decoration:none;font-weight:800;font-size:13px}
 @media (max-width:420px){#card .cbody img{width:min(175px,58%)}#card{padding:12px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.k img.noimg,.c>img.noimg,#card .cbody img.noimg{opacity:0}
+
+.craw{display:flex;gap:8px;margin-top:10px}.craw .btn{flex:1;width:100%;border-style:dashed}

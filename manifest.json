@@ -1,6 +1,6 @@
 {
- "name": "Road Poneglyphe",
- "short_name": "Poneglyphe",
+ "name": "RoadPoneglyphe",
+ "short_name": "RoadPoneglyphe",
  "lang": "fr",
  "start_url": "./",
  "scope": "./",

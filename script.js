@@ -174,9 +174,9 @@ function clean(n){return n.replace(/\s*\([^)]*\)/g,"").replace(/"/g,"").replace(
 function links(c,it){
   var name=clean(c.n),court=name.split(/\s+/).pop();
   var a=function(u,t){return'<a target="_blank" rel="noopener" href="'+esc(u)+'">'+t+'</a>'};
-  var v=function(s){return"https://www.vinted.fr/catalog?search_text="+encodeURIComponent(s)+"&order=newest_first"+(it.mx!=null?"&price_to="+it.mx:"")};
-  var cm=it.cm?it.cm+"?language=7":"https://www.cardmarket.com/fr/OnePiece/Products/Search?searchString="+encodeURIComponent(c.c||name);
-  return'<div class="lk">'+a(v(name+" "+(c.c||"")+" psa 10"),"Vinted précis")+a(v(court+" one piece psa 10"),"Vinted large")+a(cm,it.cm?"Cardmarket 🇯🇵 ✓":"Cardmarket")+'</div>';
+  var v=function(s){return"https://www.vinted.fr/catalog?search_text="+encodeURIComponent(s)+"&order=newest_first"+""};
+  var cm="https://www.cardmarket.com/fr/OnePiece/Products/Search?searchString="+encodeURIComponent(c.c||name);
+  return'<div class="lk">'+a(v(name+" "+(c.c||"")+" psa 10"),"Vinted précis")+a(v(court+" one piece psa 10"),"Vinted large")+a(cm,"Cardmarket")+'</div>';
 }
 function spark(ps){if(ps.length<2)return"";var v=ps.map(function(x){return x.p}),mn=Math.min.apply(0,v),r=(Math.max.apply(0,v)-mn)||1;
   return'<svg width="80" height="20" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.6" points="'+v.map(function(y,i){return(i/(v.length-1)*80).toFixed(1)+","+(19-(y-mn)/r*18).toFixed(1)}).join(" ")+'"/></svg>'}
@@ -203,7 +203,7 @@ function btn(a,k,t,cl){return'<button type="button" class="btn '+(cl||"")+'" dat
 function form(k,it){
   var m=V.open.m,price=function(l,v){return'<label>'+l+'<input type="number" step="0.01" min="0" inputmode="decimal" id="fp" value="'+(v!=null?v:"")+'"></label>'},date=function(v){return'<label>Date<input type="date" id="fd" value="'+esc(v)+'"></label>'};
   var h=m==="price"?price("Prix vu €")+date(today())+'<label>Site<select id="fs"><option>Cardmarket</option><option>Vinted</option></select></label>'+btn("savep",k,"Ajouter","ok")
-   :m==="set"?price("Prix maximum €",it.mx)+'<label>Lien Cardmarket de la carte<input type="url" id="fu" value="'+esc(it.cm)+'"></label>'+btn("saves",k,"Enregistrer","ok")
+
    :price("Prix payé €",it.bp)+date(it.bd||today())+'<label>N° certificat PSA (facultatif)<input id="fc" inputmode="numeric" value="'+esc(it.ct)+'"></label>'+btn("saveb",k,"Valider ✅","ok");
   return'<div class="form">'+h+btn("cancel",k,"Annuler")+'</div>';
 }
@@ -218,7 +218,7 @@ function openCard(k){
     '<div class="cinfo">'+
       '<div class="crow"><span>Set</span><b>'+esc(c.s)+'</b><small>'+esc(setInfo(c.s).name)+'</small></div>'+
       '<div class="crow"><span>Type</span><b>'+esc(t||"SP")+'</b><small>'+esc(c.H||"Japan")+'</small></div>'+
-      ((l||it.mx!=null)?'<div class="crow"><span>Prix</span><b>'+(l?eur(l.p):"—")+'</b><small>'+(it.mx!=null?"max "+eur(it.mx):"dernier relevé")+'</small></div>':'')+
+      (l?'<div class="crow"><span>Prix</span><b>'+eur(l.p)+'</b><small>dernier relevé</small></div>':'')+
     '</div>'+
     '<div class="cactions">'+btn("zoom",k,"🔍 Agrandir")+btn("wish",k,S.items[k]&&S.items[k].s==="w"?"🎯 Retirer de la wishlist":"🎯 Wishlist")+btn("own",k,S.items[k]&&S.items[k].s==="o"?"✅ Possédée":"✅ Je l’ai","ok")+'</div>'+
     '<div class="craw"><button type="button" class="btn" data-a="link" data-id="'+esc(k)+'">🔗 Voir sur le site officiel</button></div>'+links(c,it)+'</div>';
@@ -242,14 +242,14 @@ function renderMine(){
     if(V.ms==="code")return cmpCode(A,B);
     if(V.ms==="pa"||V.ms==="pd"){var u=price(a),v=price(b);if(u==null||v==null)return u==null&&v==null?0:u==null?1:-1;return V.ms==="pa"?u-v:v-u}
     if(I[a].s!==I[b].s)return I[a].s==="w"?-1:1;return(I[b].a||0)-(I[a].a||0)});
-  if(!ids.length){$("ml").innerHTML='<div class="empty">'+(V.q?"Aucune de tes cartes ne correspond.":"Rien ici pour l'instant.<br>Va dans le Catalogue et touche 🎯 ou ✅ sur une carte.")+'</div>';return}
+  if(!ids.length){$("ml").innerHTML='<div class="empty">'+(V.q?"Aucune de tes cartes ne correspond.":"Rien ici pour l'instant.<br>Va dans le Catalogue et touche ✅ sur une carte.")+'</div>';return}
   $("ml").innerHTML=ids.map(function(k){
     var c=card(k),it=I[k],ps=sp(it),l=ps[ps.length-1],p=ps[ps.length-2],tr="";
     if(l&&p&&p.p&&l.p!==p.p)tr=' <span class="'+(l.p>p.p?"up":"dn")+'">'+(l.p>p.p?"▲ ":"▼ ")+Math.abs((l.p-p.p)/p.p*100).toFixed(0)+'%</span> ';
     var h='<div class="c '+it.s+'" data-k="'+esc(k)+'">'+img(c)+'<div class="b"><h3>'+esc(c.n)+'</h3><div class="mut">'+esc([c.c,c.s,"🇯🇵","PSA 10"].filter(Boolean).join(" · "))+'</div>';
     if(it.s==="o")h+='<div class="pr">✅ Acheté '+eur(it.bp)+(it.bd?' <span class="mut">le '+esc(fd(it.bd))+'</span>':'')+'</div>'+(l?'<div class="pr">Dernier prix : <b>'+eur(l.p)+'</b>'+(it.bp!=null?' <span class="'+(l.p<it.bp?"up":"dn")+'">('+(l.p>it.bp?"+":"")+eur(l.p-it.bp)+')</span>':'')+' '+spark(ps)+'</div>':'')+(it.ct?'<div class="lk"><a target="_blank" rel="noopener" href="https://www.psacard.com/cert/'+esc(it.ct)+'">🔎 Certificat PSA '+esc(it.ct)+'</a></div>':'')+'<div class="act2">'+btn("price",k,"＋ Prix")+btn("edit",k,"✏️ Modifier l'achat")+btn("tow",k,"↩︎ Remettre en wishlist")+btn("del",k,"🗑 Supprimer","del")+'</div>';
-    else{var deal=l&&it.mx!=null&&l.p<=it.mx;
-      h+='<div class="pr">Dernier prix : <b>'+(l?eur(l.p):"—")+'</b>'+tr+spark(ps)+(l?' <span class="mut">'+esc((l.s?l.s+" ":"")+fd(l.d))+'</span>':'')+'</div>'+(it.mx!=null?'<div class="pr '+(deal?"dn":"")+'">🎯 Max '+eur(it.mx)+(deal?" : <b>dans ton budget !</b>":"")+'</div>':'')+links(c,it)+'<div class="act2">'+btn("buy",k,"✅ Je l'ai !","ok")+btn("price",k,"＋ Prix")+btn("set",k,"⚙️ Budget / lien")+btn("del",k,"🗑 Supprimer","del")+'</div>'}
+    else{
+      h+='<div class="pr">Dernier prix : <b>'+(l?eur(l.p):"—")+'</b>'+tr+spark(ps)+(l?' <span class="mut">'+esc((l.s?l.s+" ":"")+fd(l.d))+'</span>':'')+'</div>'+links(c,it)+'<div class="act2">'+btn("buy",k,"✅ Je l'ai !","ok")+btn("price",k,"＋ Prix")+btn("del",k,"🗑 Supprimer","del")+'</div>'}
     return h+""+'</div></div>'}).join("");
 }
 function status(id){var s="";Object.keys(S.items).forEach(function(k){if(k.split("#")[0]===id&&s!=="o")s=S.items[k].s});return s}
@@ -261,7 +261,7 @@ function renderCat(){
     return'<div class="k '+s+'" data-k="'+c.id+'">'+(s?'<span class="bd '+s+'">'+(s==="o"?"✅":"🎯")+'</span>':'')+img(c)+
      '<div class="nm">'+esc(c.n)+(c.H?' <span class="vl">'+esc(c.H)+'</span>':'')+'</div>'+(c.t?'<div class="tg">'+esc(typeLbl(c))+'</div>':'')+
      '<div class="mut">'+esc((c.f||c.c||"?")+" · "+setInfo(c.s).name)+'</div>'+
-     '<div class="ka"><button type="button" aria-label="Je la cherche" class="'+(s==="w"?"act":"")+'" data-a="w" data-id="'+c.id+'">🎯</button><button type="button" aria-label="Je la possède" class="'+(s==="o"?"act":"")+'" data-a="o" data-id="'+c.id+'">✅</button></div>'+
+     '<div class="ka"><button type="button" aria-label="Je la possède" class="'+(s==="o"?"act":"")+'" data-a="o" data-id="'+c.id+'">✅</button></div>'+
      ""+'</div>'}).join("")||'<div class="empty">Aucune carte trouvée.'+(V.q?'<br><br><button type="button" class="btn" data-a="custom">Ajouter « '+esc(V.q)+' » à ma wishlist</button>':'')+'</div>';
 }
 // ----- Classement officiel : lit le catalogue japonais officiel (champ 入手情報 = produit d'origine) -----
@@ -319,7 +319,6 @@ $("ml").onclick=function(e){var b=e.target.closest("button");
   var a=b.dataset.a,id=b.dataset.id,it=S.items[id];if(!it)return;
   if(a==="buy"||a==="edit"){var p=prompt((it.bp!=null?"Prix payé":"Prix payé €")+" (laisser vide si inconnu)",it.bp!=null?it.bp:"");if(p===null)return;var ct=prompt("N° certificat PSA (facultatif)",it.ct||"");acquire(id,p,it.bd||today(),ct==null?"":ct.replace(/\D/g,""));}
   else if(a==="price"){var v=prompt("Prix relevé € (Cardmarket / Vinted)",lp(it)!=null?lp(it):"");if(v===null)return;var n=num(v);if(n==null){toast("Prix invalide");return}it.p=(it.p||[]).concat([{d:today(),p:n,s:"Cardmarket"}]);save("Prix ajouté")}
-  else if(a==="set"){var m=prompt("Prix maximum € (laisser vide pour retirer)",it.mx!=null?it.mx:"");if(m===null)return;var cm=prompt("Lien Cardmarket de la carte (facultatif)",it.cm||"");if(cm===null)return;var u=cm.trim().split(/[?#]/)[0];if(u&&!/^https:\/\/www\.cardmarket\.com\/[a-z]{2}\/OnePiece\/Products\/Singles\//.test(u)){toast("Ce n'est pas le lien d'une carte Cardmarket");return}it.mx=num(m);it.cm=u;save("Budget et lien enregistrés")}
   else if(a==="tow"){if(confirm("Remettre en wishlist ? Les infos d'achat seront effacées."))wish(id)}
   else if(a==="del")remove(id)
 };
@@ -327,7 +326,7 @@ function zoom(i){if(!i)return;var z=document.createElement("div");z.id="zoom";z.
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&$("zoom"))$("zoom").remove()});
 
 // ----- Sauvegarde / restauration -----
-$("bx").onclick=function(){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(pack(),null,1)],{type:"application/json"}));a.download="road-poneglyphe-"+today()+".json";a.click();toast("Sauvegarde téléchargée")};
+$("bx").onclick=function(){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(pack(),null,1)],{type:"application/json"}));a.download="roadponeglyphe-"+today()+".json";a.click();toast("Sauvegarde téléchargée")};
 $("br").onclick=function(){$("bf").click()};
 $("bf").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);if(!d||(d.v!==2&&!Array.isArray(d.cards)))throw 0;if(!confirm("Remplacer tes données actuelles par cette sauvegarde ?"))return;apply(d);save("Données restaurées")}catch(e){toast("⚠️ Fichier invalide")}};r.readAsText(f);this.value=""};
 if(typeof navigator!=="undefined"&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});

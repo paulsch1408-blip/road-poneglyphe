@@ -102,8 +102,13 @@ function refreshSets(){if(V.set!=="Tous"&&!CAT.some(function(c){return c.s===V.s
 // Une clé "c12#2" désigne un autre exemplaire de la carte c12.
 var S={items:{},recent:[]},ref=null,unsub=null,last="{}",saves=0;
 var V={q:"",mf:"all",ms:"recent",cf:"all",cs:"def",tf:"all",set:"Tous",open:null};
-var BASE={id:"xbase1",n:"Base Shop V1",p:"",s:"",i:"base_shop_v1.jpg",seq:"séquentiel"};
-function addBase(){if(S.items[BASE.id])return;S.items[BASE.id]={s:"o",a:Date.now(),p:[],bp:220,bd:today(),ct:"",x:{n:BASE.n,c:"",s:"",i:BASE.i},note:BASE.seq}}
+var BASE={id:"base1",n:"Base Shop V1",c:"Base Shop",s:"Autres",t:"sp",i:"base_shop_v1.jpg",io:""};
+CAT.push(BASE); M[BASE.id]=BASE;
+function baseItem(){return {s:"o",a:1,p:[],bp:220,bd:"2027-01-02",ct:"",note:"séquentiel"}}
+function addBase(){if(!S.items[BASE.id])S.items[BASE.id]=baseItem()}
+function baseOnce(){var k="op-base-v1";if(isSet(k))return;addBase();markSet(k);
+  try{localStorage.setItem("op-wl",JSON.stringify(pack()))}catch(e){}
+  if(ref)ref.set(pack()).catch(function(){});}
 function card(k){return M[k]||M[k.split("#")[0]]||(S.items[k]&&S.items[k].x)||(S.items[k.split("#")[0]]&&S.items[k.split("#")[0]].x)||null}
 
 function migrate(d){
@@ -131,6 +136,8 @@ function toast(m,prev){var t=$("toast");t.innerHTML=esc(m)+(prev?' <button type=
 function canon(o){return JSON.stringify(o,function(k,v){return v&&typeof v==="object"&&!Array.isArray(v)?Object.keys(v).sort().reduce(function(a,x){a[x]=v[x];return a},{}):v})}
 function pending(v){try{if(v)localStorage.setItem("op-wl-attente","1");else localStorage.removeItem("op-wl-attente")}catch(e){}}
 function isPending(){try{return localStorage.getItem("op-wl-attente")==="1"}catch(e){return false}}
+function isSet(k){try{return localStorage.getItem(k)==="1"}catch(e){return false}}
+function markSet(k){try{localStorage.setItem(k,"1")}catch(e){}}
 function save(msg,noUndo){
   var prev=last,n=++saves;last=JSON.stringify(S.items);pending(true);
   render();if(msg)toast(msg,!noUndo&&prev!==last?prev:null);
@@ -143,7 +150,7 @@ var FIREBASE_CONFIG={apiKey:"AIzaSyCC2uqbmJCLi_Nea3euOg9cK13YxPxxvhA",authDomain
 var OWNER="paul.sch1408@gmail.com",DOCPATH="data/wishlist";
 function showLogin(m){$("st").textContent=m;$("lg").hidden=false}
 function readLocal(){try{return JSON.parse(localStorage.getItem("op-wl"))}catch(e){return null}}
-function loadLocal(){var d=readLocal();if(d)apply(d);addBase();render()}
+function loadLocal(){var d=readLocal();if(d)apply(d);render();baseOnce()}
 async function startCloud(u){
   $("lg").hidden=true;
   if(!u.email||u.email.toLowerCase()!==OWNER){showLogin("⛔ Ce compte n'est pas autorisé. Connecte-toi avec le bon compte Google.");firebase.auth().signOut();return}
@@ -152,12 +159,12 @@ async function startCloud(u){
   catch(e){$("st").textContent="⚠️ Accès cloud refusé. Mode local.";loadLocal();return}
   var mine=readLocal(),push=false;
   if(cloud&&isPending()&&mine){if(canon(migrate(mine).items)!==canon(migrate(d).items)&&confirm("Cet appareil a des changements pas encore synchronisés.\n\nOK : les garder et les envoyer.\nAnnuler : reprendre la version en ligne.")){d=mine;push=true}else pending(false)}
-  ref=r;if(!d)d=mine;if(d)apply(d);addBase();
+  ref=r;if(!d)d=mine;if(d)apply(d);
   try{if(d)localStorage.setItem("op-wl",JSON.stringify(pack()))}catch(e){}
   $("st").textContent="☁️ Synchronisé ("+u.email+")";render();
   if(d&&(!cloud||push||d.v!==2))ref.set(pack()).then(function(){pending(false)}).catch(function(){$("st").textContent="⚠️ Sauvegarde cloud impossible"});
   if(unsub)unsub();
-  unsub=ref.onSnapshot(function(s){if(s.metadata.hasPendingWrites||!s.exists)return;var n=s.data();if(canon(migrate(n).items)===canon(S.items))return;apply(n);render()},function(){});
+  unsub=ref.onSnapshot(function(s){if(s.metadata.hasPendingWrites||!s.exists)return;var n=s.data();apply(n);render()},function(){});
 }
 function init(){
   try{firebase.initializeApp(FIREBASE_CONFIG)}catch(e){loadLocal();$("st").textContent="Données enregistrées dans ce navigateur uniquement.";return}

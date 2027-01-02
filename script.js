@@ -132,6 +132,19 @@ function form(k,it){
    :price("Prix payé €",it.bp)+date(it.bd||today())+'<label>N° certificat PSA (facultatif)<input id="fc" inputmode="numeric" value="'+esc(it.ct)+'"></label>'+btn("saveb",k,"Valider ✅","ok");
   return'<div class="form">'+h+btn("cancel",k,"Annuler")+'</div>';
 }
+function openCard(k){V.open=k;var c=card(k),root=document.getElementById("card");if(!c||!root)return;
+  var it=S.items[k]||{},l=lp(it),t=typeLbl(c);
+  root.innerHTML='<button type="button" class="x" aria-label="Fermer">✕</button><div class="cb">'+img(c)+
+    '<div class="ci"><h3>'+esc(c.n)+(c.H?' <span class="vl">'+esc(c.H)+'</span>':'')+'</h3>'+
+    '<div class="mut">'+esc([c.f||c.c,"🇯🇵","PSA 10"].filter(Boolean).join(" · "))+'</div>'+
+    '<div class="mut">'+esc(c.s+" · "+setInfo(c.s).name)+'</div>'+(t?'<div class="tg">'+esc(t)+'</div>':'')+
+    (l?'<div class="pr">Dernier prix : <b>'+eur(l.p)+'</b></div>':'')+'</div></div>'+
+    '<div class="ca">'+btn("zoom",k,"🔍 Agrandir l'image")+links(c,it).replace('<div class="lk">','')+'</div>';
+  root.hidden=false;document.body.classList.add("modal");
+  root.querySelector(".x").onclick=closeCard;root.querySelector('[data-a="zoom"]').onclick=function(){zoom(root.querySelector("img"))};
+  var b=root.querySelector(".lk a");if(b)b.onclick=function(){closeCard()};
+}
+function closeCard(){var root=document.getElementById("card");if(root)root.hidden=true;document.body.classList.remove("modal");V.open=null}
 function renderMine(){
   var I=S.items,price=function(k){return I[k].s==="o"&&I[k].bp!=null?I[k].bp:lp(I[k])};
   var ids=Object.keys(I).filter(function(k){var c=card(k);return c&&(V.mf==="all"||I[k].s===V.mf)&&(!V.q||match(c,V.q))});
@@ -148,13 +161,9 @@ function renderMine(){
     if(it.s==="o")h+='<div class="pr">✅ Acheté '+eur(it.bp)+(it.bd?' <span class="mut">le '+esc(fd(it.bd))+'</span>':'')+'</div>'+(l?'<div class="pr">Dernier prix : <b>'+eur(l.p)+'</b>'+(it.bp!=null?' <span class="'+(l.p<it.bp?"up":"dn")+'">('+(l.p>it.bp?"+":"")+eur(l.p-it.bp)+')</span>':'')+' '+spark(ps)+'</div>':'')+(it.ct?'<div class="lk"><a target="_blank" rel="noopener" href="https://www.psacard.com/cert/'+esc(it.ct)+'">🔎 Certificat PSA '+esc(it.ct)+'</a></div>':'')+'<div class="act2">'+btn("price",k,"＋ Prix")+btn("edit",k,"✏️ Modifier l'achat")+btn("tow",k,"↩︎ Remettre en wishlist")+btn("del",k,"🗑 Supprimer","del")+'</div>';
     else{var deal=l&&it.mx!=null&&l.p<=it.mx;
       h+='<div class="pr">Dernier prix : <b>'+(l?eur(l.p):"—")+'</b>'+tr+spark(ps)+(l?' <span class="mut">'+esc((l.s?l.s+" ":"")+fd(l.d))+'</span>':'')+'</div>'+(it.mx!=null?'<div class="pr '+(deal?"dn":"")+'">🎯 Max '+eur(it.mx)+(deal?" : <b>dans ton budget !</b>":"")+'</div>':'')+links(c,it)+'<div class="act2">'+btn("buy",k,"✅ Je l'ai !","ok")+btn("price",k,"＋ Prix")+btn("set",k,"⚙️ Budget / lien")+btn("del",k,"🗑 Supprimer","del")+'</div>'}
-    return h+(V.open&&V.open.id===k?form(k,it):"")+'</div></div>'}).join("");
+    return h+""+'</div></div>'}).join("");
 }
 function status(id){var s="";Object.keys(S.items).forEach(function(k){if(k.split("#")[0]===id&&s!=="o")s=S.items[k].s});return s}
-function sheet(c){
-  return'<div class="sheet">'+img(c)+'<div><b>'+esc(c.n)+'</b><div class="mut">'+esc([c.f||c.c,c.s,setInfo(c.s).name].join(" · "))+'</div>'+
-   '<div class="mut">'+esc([typeLbl(c)||"SP",c.H||"","🇯🇵","PSA 10"].filter(Boolean).join(" · "))+'</div>'+
-   links(c,S.items[c.id]||{})+'<div class="act2">'+btn("sync",c.id,"🔄 Vérifier au catalogue officiel")+'</div></div></div>'}
 function renderCat(){
   $("chips").innerHTML=SETS().map(function(s){return'<button type="button" class="chip'+(s===V.set?" on":"")+'" data-s="'+esc(s)+'">'+esc(s)+'</button>'}).join("");
   var a=CAT.filter(function(c){var s=status(c.id);return(V.set==="Tous"||c.s===V.set)&&!(V.cf==="miss"&&s==="o")&&!(V.cf==="own"&&s!=="o")&&!(V.tf&&V.tf!=="all"&&c.t!==V.tf)&&(!V.q||match(c,V.q))});
@@ -164,7 +173,7 @@ function renderCat(){
      '<div class="nm">'+esc(c.n)+(c.H?' <span class="vl">'+esc(c.H)+'</span>':'')+'</div>'+(c.t?'<div class="tg">'+esc(typeLbl(c))+'</div>':'')+
      '<div class="mut">'+esc((c.f||c.c||"?")+" · "+setInfo(c.s).name)+'</div>'+
      '<div class="ka"><button type="button" aria-label="Je la cherche" class="'+(s==="w"?"act":"")+'" data-a="w" data-id="'+c.id+'">🎯</button><button type="button" aria-label="Je la possède" class="'+(s==="o"?"act":"")+'" data-a="o" data-id="'+c.id+'">✅</button></div>'+
-     (V.open===c.id?sheet(c):"")+'</div>'}).join("")||'<div class="empty">Aucune carte trouvée.'+(V.q?'<br><br><button type="button" class="btn" data-a="custom">Ajouter « '+esc(V.q)+' » à ma wishlist</button>':'')+'</div>';
+     ""+'</div>'}).join("")||'<div class="empty">Aucune carte trouvée.'+(V.q?'<br><br><button type="button" class="btn" data-a="custom">Ajouter « '+esc(V.q)+' » à ma wishlist</button>':'')+'</div>';
 }
 // ----- Classement officiel : lit le catalogue japonais officiel (champ 入手情報 = produit d'origine) -----
 function parseOFF(html,code){
@@ -207,14 +216,16 @@ $("chips").onclick=function(e){var b=e.target.closest("button");if(b){V.set=b.da
 $("sets").onclick=function(e){var b=e.target.closest("button");if(!b)return;V.set=b.dataset.s;V.cf="miss";$("cf").querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x.dataset.f==="miss")});clearTimeout(qt);V.q="";$("q").value="";$("qx").hidden=true;render();tab("pc")};
 var qt;$("q").oninput=function(){var v=this.value;$("qx").hidden=!v;clearTimeout(qt);qt=setTimeout(function(){V.q=v.trim();render()},120)};
 $("qx").onclick=function(){clearTimeout(qt);$("q").value="";V.q="";this.hidden=true;render();$("q").focus()};
-$("cat").onclick=function(e){var b=e.target.closest("button");if(!b){var k=e.target.closest(".k");if(k){V.open=V.open===k.dataset.k?null:k.dataset.k;renderCat()}else zoom(e);return}var a=b.dataset.a,id=b.dataset.id;
+$("cat").onclick=function(e){var b=e.target.closest("button"),im=e.target.closest("img[data-z]");
+  if(!b){if(im){zoom(im);return}var k=e.target.closest(".k");if(k){openCard(k.dataset.k)}return}var a=b.dataset.a,id=b.dataset.id;
   if(a==="sync"){var c=CAT.filter(function(x){return x.id===id})[0],code=(c.c||"").replace(/_p\d+$/,"");delete OF[id];fetch("https://www.onepiece-cardgame.com/cardlist/?freewords="+encodeURIComponent(c.c)).then(function(r){return r.text()}).then(function(h){var rs=parseOFF(h,code);if(rs.length===1&&accept(c,rs[0])){toast("✅ "+rs[0].f+" · "+rs[0].s)}else if(rs.length>1&&rs[0].f===rs[1].f&&accept(c,rs[0])){toast("✅ "+rs[0].f+" · "+rs[0].s)}else toast("Plusieurs versions possibles : voir la console");refreshSets();render()}).catch(function(){toast("⚠️ Site officiel injoignable")});return}
   if(a==="custom"){var k="x"+Date.now();S.items[k]={s:"w",a:Date.now(),p:[],x:{n:V.q,c:"",s:"",i:""}};save("🎯 Carte ajoutée");return}
   var s=status(id),key=Object.keys(S.items).filter(function(k){return k.split("#")[0]===id&&S.items[k].s===s})[0]||id;
   if(s===a)remove(key);
   else if(a==="o")acquire(key,null,today());
   else if(!s||confirm("Tu possèdes déjà cette carte. La remettre en wishlist ?"))wish(key)};
-$("ml").onclick=function(e){var b=e.target.closest("button");if(!b){var k=e.target.closest(".c");if(k){V.open=V.open===k.dataset.k?null:k.dataset.k;renderMine()}else zoom(e);return}var a=b.dataset.a,id=b.dataset.id,it=S.items[id];
+$("ml").onclick=function(e){var b=e.target.closest("button"),im=e.target.closest("img[data-z]");
+  if(!b){if(im){zoom(im);return}var k=e.target.closest(".c");if(k){openCard(k.dataset.k)}return}var a=b.dataset.a,id=b.dataset.id,it=S.items[id];
   if(a==="buy"||a==="edit"||a==="price"||a==="set"){V.open={id:id,m:a};renderMine();$("fp").focus()}
   else if(a==="cancel"){V.open=null;renderMine()}
   else if(a==="saveb")acquire(id,$("fp").value,$("fd").value,$("fc").value.replace(/\D/g,""));
@@ -224,7 +235,7 @@ $("ml").onclick=function(e){var b=e.target.closest("button");if(!b){var k=e.targ
     it.mx=num($("fp").value);it.cm=u;V.open=null;save("Budget et lien enregistrés")}
   else if(a==="tow"){if(confirm("Remettre en wishlist ? Les infos d'achat seront effacées."))wish(id)}
   else if(a==="del")remove(id)};
-function zoom(e){var i=e.target.closest("img[data-z]");if(!i)return;var z=document.createElement("div");z.id="zoom";z.innerHTML='<img src="'+esc(i.src)+'" alt="">';z.onclick=function(){z.remove()};document.body.appendChild(z)}
+function zoom(i){if(!i)return;var z=document.createElement("div");z.id="zoom";z.innerHTML='<img src="'+esc(i.src)+'" alt="'+esc(i.alt)+'"><p class="zhint">Touche pour fermer</p>';z.onclick=function(){z.remove()};document.body.appendChild(z)}
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&$("zoom"))$("zoom").remove()});
 
 // ----- Sauvegarde / restauration -----
@@ -234,5 +245,6 @@ $("bf").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReade
 if(typeof navigator!=="undefined"&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
 if(typeof navigator!=="undefined"&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
 syncAll();
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeCard()});
 init();
 })();

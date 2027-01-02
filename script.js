@@ -25,6 +25,9 @@ function setInfo(s){var m=/^([A-Z]+)-(\d+)$/.exec(s||""),n=m?+m[2]:0;
   var t=m?(m[1]==="OP"?(NAMES[n]||"Booster "+n):m[1]==="EB"?(EXN[n]||"Extra Booster "+n):m[1]==="PRB"?(n===1?"The Best":"The Best vol. "+n):"Starter Deck "+n):s;
   return{code:s||"Autres",name:t}}
 var EXTRA=[
+
+/* Romance Dawn (OP-01) : versions alternatives (alt art) */
+["OP01-008_p1","Cavendish","A"],["OP01-013_p2","Sanji","A"],["OP01-016_p2","Nami","A"],["OP01-024_p1","Monkey.D.Luffy","A"],["OP01-025_p1","Roronoa Zoro","A"],["OP01-034_p1","Inuarashi","A"],["OP01-040_p1","Kin'emon","A"],["OP01-047_p1","Trafalgar Law","A"],["OP01-048_p1","Nekomamushi","A"],["OP01-051_p1","Eustass \"Captain\" Kid","A"],["OP01-064_p1","Alvida","A"],["OP01-067_p1","Crocodile","A"],["OP01-070_p1","Dracule Mihawk","A"],["OP01-073_p1","Donquixote Doflamingo","A"],["OP01-077_p1","Perona","A"],["OP01-078_p1","Boa Hancock","A"],["OP01-093_p1","Ulti","A"],["OP01-094_p1","Kaido","A"],["OP01-096_p1","King","A"],["OP01-097_p1","Queen","A"],["OP01-102_p1","Jack","A"],["OP01-109_p1","Who's.Who","A"],["OP01-120_p1","Shanks","A"],["OP01-120_p2","Shanks","A"],["OP01-121_p1","Yamato","A"]
 ["OP01-001_p2","Roronoa Zoro","L"],["OP01-002_p1","Trafalgar Law","L"],["OP01-003_p1","Monkey.D.Luffy","L"],["OP01-031_p1","Kouzuki Oden","L"],
 ["OP01-060_p1","Donquixote Doflamingo","L"],["OP01-061_p1","Kaido","L"],["OP01-062_p1","Crocodile","L"],["OP01-091_p1","King","L"],
 ["OP02-001_p1","Edward.Newgate","L"],["OP02-002_p1","Monkey.D.Garp","L"],["OP02-025_p1","Kin'emon","L"],["OP02-026_p1","Sanji","L"],
@@ -89,7 +92,7 @@ EXTRA.forEach(function(x,i){
   var f=x[0],base=f.replace(/_p\d+$/,"");
   if(ids[f])return;
   var same=CAT.filter(function(c){return (c.f||c.c)===f})[0];if(same)return;
-  var card={id:"e"+i,c:f,n:x[1],s:(ids[base]?M[base].s:setNum(base)),t:x[2]==="L"?"leader":"flagship",H:x[3]||"",i:imgURL(f),io:"",o:null};
+  var card={id:"e"+i,c:f,n:x[1],s:(ids[base]?M[base].s:setNum(base)),t:x[2]==="L"?"leader":x[2]==="A"?"alt":"flagship",H:x[3]||"",i:imgURL(f),io:"",o:null};
   if(ids[base]&&M[base]&&M[base].i&&M[base].i.indexOf("data:")!==0)card.io=M[base].i;
   CAT.push(card);M[card.id]=card;
 });
@@ -190,7 +193,7 @@ function links(c,it){
 function spark(ps){if(ps.length<2)return"";var v=ps.map(function(x){return x.p}),mn=Math.min.apply(0,v),r=(Math.max.apply(0,v)-mn)||1;
   return'<svg width="80" height="20" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.6" points="'+v.map(function(y,i){return(i/(v.length-1)*80).toFixed(1)+","+(19-(y-mn)/r*18).toFixed(1)}).join(" ")+'"/></svg>'}
 function cmpCode(a,b){var u=a.f||a.c||"",v=b.f||b.c||"";if(u.replace(/_p.*/,"")!==v.replace(/_p.*/,""))return u.localeCompare(v);return(+(/_p(\d+)/.exec(u)||[0,0])[1])-(+(/_p(\d+)/.exec(v)||[0,0])[1])}
-function typeLbl(c){return({sp:"SP",leader:"Leader alt",flagship:"Flagship"})[c.t]||""}
+function typeLbl(c){return({sp:"SP",leader:"Leader alt",flagship:"Flagship",alt:"Alt art"})[c.t]||""}
 function img(c){var alt=esc(c.n.replace(/"/g,""));if(!c.i)return"";return'<img loading="lazy" decoding="async" src="'+esc(pxu(c.i))+'" alt="'+alt+'" data-o="'+esc(c.io||"")+'" onerror="if(this.dataset.fb)return;this.dataset.fb=1;if(this.dataset.o){this.src=this.dataset.o}else{this.classList.add(\'noimg\');this.alt=\'\'}">'}
 function bigImg(c){var u=c.i||"";if(!u)return"";return'<img src="'+esc(pxu(u))+'" alt="'+esc(c.n.replace(/"/g,""))+'" data-z="1" decoding="sync" data-o="'+esc(c.io||"")+'" onerror="if(this.dataset.fb)return;this.dataset.fb=1;if(this.dataset.o){this.src=this.dataset.o}else{this.classList.add(\'noimg\');this.alt=\'\'}">'}
 function wish(k){S.items[k]=Object.assign({p:[]},S.items[k],{s:"w",a:Date.now(),bp:null,bd:"",ct:""});save("🎯 Dans ta wishlist")}

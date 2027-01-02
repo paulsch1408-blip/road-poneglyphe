@@ -88,7 +88,8 @@ var EXTRA=[
 ["OP17-048_p2","Shiki","F","2027"],["OP18-119_p3","Saint Shamrock","F","2027"]
 ];
 CAT.forEach(function(c){if(!c.t)c.t="sp"});
-CAT.forEach(function(c){if(c.i&&c.i.indexOf("data:")===0&&!OF[c.id]){var k=codeOf(c);if(isCardCode(k)){c.io=c.i;c.i=imgURL(k)}}});
+var SPIMG={"c0": "EB01-057_p2", "c1": "OP06-119_p2", "c2": "ST18-005_p1", "c3": "OP05-119_p6", "c4": "OP07-085_p2", "c5": "ST16-004_p1", "c6": "OP09-005_p1", "c7": "OP05-119_p7", "c8": "OP05-100_p2", "c9": "OP01-016_p4", "c10": "OP01-121_p2", "c11": "OP02-120_p2", "c12": "OP04-044_p2", "c13": "OP03-092_p2", "c14": "ST02-007_p3", "c15": "OP02-013_p3", "c16": "OP03-112_p4", "c17": "ST06-006_p2", "c18": "ST04-005_p3", "c19": "ST03-004_p2", "c20": "OP04-119_p2", "c21": "OP05-067_p4", "c22": "OP05-093_p2", "c23": "OP08-106_p4", "c24": "OP07-051_p3", "c25": "OP07-015_p2", "c26": "EB01-003_p3", "c27": "OP06-093_p3", "c28": "OP07-046_p2", "c29": "OP10-065_p1", "c30": "OP12-030_p2", "c31": "OP14-112_p2", "c32": "ST14-003_p1", "c33": "ST15-002_p1", "c34": "ST12-012_p1", "c35": "ST18-001_p1", "c36": "EB01-056_p1", "c37": "OP07-021_p1", "c38": "OP01-035_p1", "c39": "OP01-073_p2", "c40": "OP03-078_p1", "c41": "OP06-101_p1", "c42": "OP05-074_p2", "c43": "OP03-003_p1", "c44": "OP03-008_p1", "c45": "OP03-114_p1", "c46": "OP05-091_p2", "c47": "OP04-064_p1", "c48": "OP04-024_p1", "c49": "OP05-051_p2", "c50": "OP09-051_p3"};
+CAT.forEach(function(c){if(c.i&&c.i.indexOf("data:")===0&&!OF[c.id]&&SPIMG[c.id]){c.io=c.i;c.i=imgURL(SPIMG[c.id])}});
 var M={};CAT.forEach(function(c){if(OF[c.id])ofImg(c);M[c.id]=c});
 var ids={};CAT.forEach(function(c){ids[c.id]=1});
 EXTRA.forEach(function(x,i){
@@ -190,7 +191,10 @@ function links(c,it){
   var name=clean(c.n);
   var code=((c.f||c.c||"").replace(/_p\d+$/,"")||"").trim();
   var q=(name+(code?" "+code:"")+" psa 10").trim();
-  return'<div class="lk one"><a target="_blank" rel="noopener" href="'+esc("https://www.vinted.fr/catalog?search_text="+encodeURIComponent(q)+"&order=newest_first")+'">🔍 Vinted : '+esc(q)+'</a></div>';
+  var a=function(u,t){return'<a target="_blank" rel="noopener" href="'+esc(u)+'">'+t+'</a>'};
+  var vinted="https://www.vinted.fr/catalog?search_text="+encodeURIComponent(q)+"&order=newest_first";
+  var cm="https://www.cardmarket.com/fr/OnePiece/Products/Search?searchString="+encodeURIComponent(code||name);
+  return'<div class="lk">'+a(vinted,"Vinted")+a(cm,"Cardmarket")+'</div>';
 }
 function spark(ps){if(ps.length<2)return"";var v=ps.map(function(x){return x.p}),mn=Math.min.apply(0,v),r=(Math.max.apply(0,v)-mn)||1;
   return'<svg width="80" height="20" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.6" points="'+v.map(function(y,i){return(i/(v.length-1)*80).toFixed(1)+","+(19-(y-mn)/r*18).toFixed(1)}).join(" ")+'"/></svg>'}

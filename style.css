@@ -109,7 +109,7 @@ body.modal{overflow:hidden}
 #card .crow b{font-size:15px;font-weight:800}#card .crow small{color:var(--mut);font-size:11px}
 #card .cactions{display:grid;grid-template-columns:1fr;gap:8px;margin:14px 0}
 #card .cactions .btn{padding:13px;border-radius:13px;font-size:15px}
-#card .lk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#card .lk{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 #card .lk a{text-align:center;padding:11px 6px;border-radius:13px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);text-decoration:none;font-weight:800;font-size:13px}
 @media (max-width:420px){#card .cbody img{width:min(175px,58%)}#card{padding:12px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -121,6 +121,3 @@ body.modal{overflow:hidden}
 h1 .logo{display:block;width:min(560px,92%);height:auto;margin:0 auto;filter:drop-shadow(0 3px 8px rgba(0,0,0,.35))}
 @media (max-width:420px){h1 .logo{width:94%}}
 
-.lk.one{display:block}
-.lk.one a{display:block;width:100%;text-align:center;padding:12px 10px;font-size:14px}
-#card .lk.one{grid-template-columns:1fr}

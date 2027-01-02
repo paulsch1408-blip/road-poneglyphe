@@ -10,6 +10,8 @@ var today=function(){return new Date().toISOString().slice(0,10)};
 var PX="https://optcg-api.arjunbansal-ai.workers.dev/images/";
 function imgURL(id){return PX+encodeURIComponent(id)}
 function pxu(u){var m=/cardlist\/card\/([A-Za-z0-9_]+)\.png/.exec(u||"");return m?imgURL(m[1]):u}
+function codeOf(c){return ((c&&(c.f||c.c))||"").replace(/_p\d+$/,"").trim()}
+function isCardCode(x){return /^(OP|EB|PRB|ST)\d+-\d+$/.test(x||"")}
 var OFFI="https://www.onepiece-cardgame.com/images/cardlist/card/";
 var LINKS=1,urlOf=function(u){return LINKS?'<a target="_blank" rel="noopener" href="'+esc(u)+'">'+esc(u)+'</a>':esc(u)};
 var OF={};try{OF=JSON.parse(localStorage.getItem("op-officiel"))||{}}catch(e){}
@@ -86,6 +88,7 @@ var EXTRA=[
 ["OP17-048_p2","Shiki","F","2027"],["OP18-119_p3","Saint Shamrock","F","2027"]
 ];
 CAT.forEach(function(c){if(!c.t)c.t="sp"});
+CAT.forEach(function(c){if(c.i&&c.i.indexOf("data:")===0&&!OF[c.id]){var k=codeOf(c);if(isCardCode(k)){c.io=c.i;c.i=imgURL(k)}}});
 var M={};CAT.forEach(function(c){if(OF[c.id])ofImg(c);M[c.id]=c});
 var ids={};CAT.forEach(function(c){ids[c.id]=1});
 EXTRA.forEach(function(x,i){

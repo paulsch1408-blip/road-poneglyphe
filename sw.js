@@ -1,6 +1,6 @@
 // Garde une copie du site pour l'ouvrir sans connexion. Toujours la version en ligne d'abord.
 var C="poneglyphe";
-self.addEventListener("install",function(e){self.skipWaiting();e.waitUntil(caches.open(C).then(function(c){return c.addAll(["./","style.css?v=26","script.js?v=26","data.js","banniere.jpg","titre.png","base_shop_v1.jpg"])}))});
+self.addEventListener("install",function(e){self.skipWaiting();e.waitUntil(caches.open(C).then(function(c){return c.addAll(["./","style.css?v=27","script.js?v=27","data.js","banniere.jpg","titre.png","base_shop_v1.jpg"])}))});
 self.addEventListener("activate",function(e){e.waitUntil(self.clients.claim())});
 self.addEventListener("fetch",function(e){
   var q=e.request;if(q.method!=="GET"||new URL(q.url).origin!==location.origin)return;

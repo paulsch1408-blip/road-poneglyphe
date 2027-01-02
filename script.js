@@ -77,6 +77,7 @@ var EXTRA=[
 ["OP16-032_p2","Boa Hancock","F","2026"],["OP17-027_p2","Benn.Beckman","F","2026"],["ST32-003_p1","Dracule Mihawk","F","2026"],
 ["OP17-048_p2","Shiki","F","2027"],["OP18-119_p3","Saint Shamrock","F","2027"]
 ];
+CAT.forEach(function(c){if(!c.t)c.t="sp"});
 var M={};CAT.forEach(function(c){M[c.id]=c});
 var ids={};CAT.forEach(function(c){ids[c.id]=1});
 EXTRA.forEach(function(x,i){
@@ -87,7 +88,7 @@ EXTRA.forEach(function(x,i){
   CAT.push(card);M[card.id]=card;
 });
 CAT.forEach(function(c){M[c.id]=c;if(OF[c.id])applyOF(c,OF[c.id])});
-function applyOF(c,o){c.s=o.s;c.f=o.f;c.t=o.t;c.H=o.H||"";c.i="https://www.onepiece-cardgame.com/images/cardlist/card/"+o.f+".png"}
+function applyOF(c,o){if(!c.io)c.io=c.i||"";c.s=o.s;c.f=o.f;c.t=o.t;c.H=o.H||"";c.i="https://www.onepiece-cardgame.com/images/cardlist/card/"+o.f+".png"}
 function SETS(){return["Tous"].concat(CAT.map(function(c){return c.s}).filter(function(v,i,a){return a.indexOf(v)===i}).sort(function(a,b){return setOrder(a)-setOrder(b)}))}
 function refreshSets(){if(V.set!=="Tous"&&!CAT.some(function(c){return c.s===V.set}))V.set="Tous"}
 // items[clé] : s "w"=cherchée / "o"=possédée, a=ajout, p=prix relevés, bp/bd=achat, mx=budget, cm=lien Cardmarket, x=carte hors catalogue
@@ -174,8 +175,8 @@ function spark(ps){if(ps.length<2)return"";var v=ps.map(function(x){return x.p})
   return'<svg width="80" height="20" aria-hidden="true"><polyline fill="none" stroke="currentColor" stroke-width="1.6" points="'+v.map(function(y,i){return(i/(v.length-1)*80).toFixed(1)+","+(19-(y-mn)/r*18).toFixed(1)}).join(" ")+'"/></svg>'}
 function cmpCode(a,b){var u=a.f||a.c||"",v=b.f||b.c||"";if(u.replace(/_p.*/,"")!==v.replace(/_p.*/,""))return u.localeCompare(v);return(+(/_p(\d+)/.exec(u)||[0,0])[1])-(+(/_p(\d+)/.exec(v)||[0,0])[1])}
 function typeLbl(c){return({sp:"SP",leader:"Leader alt",flagship:"Flagship"})[c.t]||""}
-function img(c){return c.i?'<img loading="lazy" decoding="async" src="'+esc(c.i)+'" alt="'+esc(c.n)+'">':""}
-function bigImg(c){var u=c.i||"";if(!u)return"";return'<img src="'+esc(u)+'" alt="'+esc(c.n)+'" data-z="1" decoding="sync">'}
+function img(c){return c.i?'<img loading="lazy" decoding="async" src="'+esc(c.i)+'" alt="'+esc(c.n)+'" data-o="'+esc(c.io||"")+'" onerror="if(this.dataset.fb)return;this.dataset.fb=1;this.src=this.dataset.o">':""}
+function bigImg(c){var u=c.i||"";if(!u)return"";return'<img src="'+esc(u)+'" alt="'+esc(c.n)+'" data-z="1" decoding="sync" onerror="if(this.dataset.fb){this.remove()}else{this.dataset.fb=1;this.src=this.dataset.o}">'}
 function wish(k){S.items[k]=Object.assign({p:[]},S.items[k],{s:"w",a:Date.now(),bp:null,bd:"",ct:""});save("🎯 Dans ta wishlist")}
 function acquire(k,price,date,ct){var edit=S.items[k]&&S.items[k].s==="o",a0=edit&&S.items[k].a;S.items[k]=Object.assign({p:[]},S.items[k],{s:"o",a:Date.now(),bp:num(price),bd:date||today()});if(edit)S.items[k].a=a0;if(ct!=null)S.items[k].ct=ct;V.open=null;save(edit?"Achat modifié":"🎉 « "+card(k).n+" » est dans ta collection !")}
 function remove(k){if(!confirm("Supprimer « "+card(k).n+" » de ta liste ?"))return;delete S.items[k];V.open=null;save("Carte supprimée")}
@@ -183,12 +184,11 @@ function remove(k){if(!confirm("Supprimer « "+card(k).n+" » de ta liste ?"))re
 // ----- Affichage -----
 function render(){renderStats();renderMine();renderCat()}
 function renderStats(){
-  var w=0,o=0,spent=0,val=0,seen=0,gain=0,both=0,has={};
-  Object.keys(S.items).forEach(function(k){if(!card(k))return;var it=S.items[k];if(it.s==="o"){o++;spent+=Number(it.bp)||0;var l=lp(it);if(l!=null){val+=l;seen++;if(it.bp!=null){gain+=l-it.bp;both++}}var b=k.split("#")[0];if(M[b])has[b]=1}else w++});
+  var w=0,o=0,spent=0,has={};
+  Object.keys(S.items).forEach(function(k){if(!card(k))return;var it=S.items[k];if(it.s==="o"){o++;spent+=Number(it.bp)||0;var bb=k.split("#")[0];if(M[bb])has[bb]=1}else w++});
   var pct=CAT.length?Math.round(Object.keys(has).length/CAT.length*100):0;
   $("mc").textContent="("+(w+o)+")";$("cc").textContent="("+CAT.length+")";
-  $("stats").innerHTML='<div class="sb"><b>'+o+'</b><small>possédées</small></div><div class="sb"><b>'+w+'</b><small>recherchées</small></div><div class="sb"><b>'+eur(spent)+'</b><small>dépensés</small></div><div class="prog"><i style="width:'+pct+'%"></i></div><div class="mut" style="grid-column:1/-1;text-align:center">'+pct+' % du catalogue complété</div>'+
-   (o?'<div class="sb val"><small>Valeur estimée</small><b>'+(seen?eur(val):"—")+'</b>'+(both?'<div class="'+(gain<0?"up":"dn")+'">'+(gain>0?"+":"")+eur(gain)+' par rapport à tes achats</div>':'')+'<small>'+(seen?"D'après le dernier prix relevé de "+seen+" carte"+(seen>1?"s":"")+" sur "+o:"Ajoute un prix avec « ＋ Prix » sur tes cartes possédées")+'</small></div>':'');
+  $("stats").innerHTML='<div class="sb"><b>'+o+'</b><small>possédées</small></div><div class="sb"><b>'+w+'</b><small>recherchées</small></div><div class="sb"><b>'+eur(spent)+'</b><small>dépensés</small></div><div class="prog"><i style="width:'+pct+'%"></i></div><div class="mut" style="grid-column:1/-1;text-align:center">'+pct+' % du catalogue complété</div>';
   $("sets").innerHTML=SETS().slice(1).map(function(s){var a=CAT.filter(function(c){return c.s===s}),n=a.filter(function(c){return has[c.id]}).length;return{s:s,n:n,t:a.length}}).sort(function(a,b){return b.n/b.t-a.n/a.t}).map(function(x){
     return'<button type="button" class="set" data-s="'+esc(x.s)+'"><span>'+esc(x.s)+'</span><span class="prog"><i style="width:'+x.n/x.t*100+'%"></i></span><b>'+(x.n===x.t?"🏆 ":"")+x.n+"/"+x.t+'</b></button>'}).join("");
 }
@@ -221,7 +221,7 @@ function openCard(k){
   root.querySelector('[data-a="wish"]').onclick=function(){closeCard();toggleFrom(k,"w")};
   root.querySelector('[data-a="own"]').onclick=function(){closeCard();toggleFrom(k,"o")};
   root.onclick=function(e){if(!e.target.closest(".cwrap"))closeCard()};
-  root.querySelector(".cbody img").onclick=function(ev){ev.stopPropagation();zoom(this)};
+  root.querySelector(".cbody img").onclick=function(ev){ev.stopPropagation();if(this.dataset.fb&&!this.complete)return;zoom(this)};
 }
 function closeCard(){var root=document.getElementById("card");if(root)root.hidden=true;document.body.classList.remove("modal")}
 function toggleFrom(id,a){var s=status(id),key=Object.keys(S.items).filter(function(k){return k.split("#")[0]===id&&S.items[k].s===s})[0]||id;

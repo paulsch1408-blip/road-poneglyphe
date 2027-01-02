@@ -61,3 +61,24 @@ body.modal{overflow:hidden}
 #card .lk a{font-size:13px;text-decoration:none;color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;background:var(--card)}
 #card .ci .tg{margin-top:4px}
 #zoom p.zhint{margin:0;color:#fff;font-weight:700;font-size:13px}
+
+/* --- Fenêtre d'aperçu (v7) --- */
+#card{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(10,10,14,.74);backdrop-filter:blur(4px);overflow:auto}
+#card[hidden]{display:none}
+#card .cwrap{width:min(460px,100%);max-height:calc(100vh - 36px);overflow:auto;background:var(--card);border-radius:20px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.45);text-align:center}
+#card .chead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;text-align:left}
+#card .ctitle{font-weight:800;font-size:20px;line-height:1.15}
+#card .cmut{color:var(--mut);font-size:12px;margin-top:3px}
+#card .x{width:36px;height:36px;flex:none;border-radius:50%;border:0;background:var(--bg);color:var(--tx);font-size:16px;font-weight:800}
+#card .cbody{margin:12px auto;display:flex;justify-content:center}
+#card .cbody img{width:min(230px,70%);border-radius:12px;cursor:zoom-in}
+#card .cinfo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:var(--bg);border-radius:14px;padding:10px}
+#card .crow{display:flex;flex-direction:column;gap:1px;font-size:12px}
+#card .crow span{color:var(--mut);text-transform:uppercase;font-size:10px;font-weight:800}
+#card .crow b{font-size:14px}#card .crow small{color:var(--mut);font-size:10px}
+#card .cactions{display:grid;grid-template-columns:1fr;gap:8px;margin:12px 0}
+#card .cactions .btn{padding:12px;border-radius:12px}
+#card .lk{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#card .lk a{text-align:center;padding:10px 6px;border-radius:12px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);text-decoration:none;font-weight:700;font-size:12px}
+body.modal{overflow:hidden}
+@media (max-width:420px){#card .cbody img{width:min(200px,62%)}}

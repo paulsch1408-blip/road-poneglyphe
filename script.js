@@ -19,14 +19,81 @@ function setOrder(s){var m=/^([A-Z]+)-(\d+)$/.exec(s||"");return m?({OP:1,EB:2,P
 function setInfo(s){var m=/^([A-Z]+)-(\d+)$/.exec(s||""),n=m?+m[2]:0;
   var t=m?(m[1]==="OP"?(NAMES[n]||"Booster "+n):m[1]==="EB"?(EXN[n]||"Extra Booster "+n):m[1]==="PRB"?(n===1?"The Best":"The Best vol. "+n):"Starter Deck "+n):s;
   return{code:s||"Autres",name:t}}
-var M={};CAT.forEach(function(c){M[c.id]=c;if(OF[c.id])applyOF(c,OF[c.id])});
+var EXTRA=[
+["OP01-001_p2","Roronoa Zoro","L"],["OP01-002_p1","Trafalgar Law","L"],["OP01-003_p1","Monkey.D.Luffy","L"],["OP01-031_p1","Kouzuki Oden","L"],
+["OP01-060_p1","Donquixote Doflamingo","L"],["OP01-061_p1","Kaido","L"],["OP01-062_p1","Crocodile","L"],["OP01-091_p1","King","L"],
+["OP02-001_p1","Edward.Newgate","L"],["OP02-002_p1","Monkey.D.Garp","L"],["OP02-025_p1","Kin'emon","L"],["OP02-026_p1","Sanji","L"],
+["OP02-049_p1","Emporio.Ivankov","L"],["OP02-071_p1","Magellan","L"],["OP02-072_p1","Zephyr","L"],["OP02-093_p1","Smoker","L"],
+["OP03-001_p1","Portgas.D.Ace","L"],["OP03-021_p1","Kuro","L"],["OP03-022_p1","Arlong","L"],["OP03-040_p1","Nami","L"],
+["OP03-058_p1","Iceburg","L"],["OP03-076_p1","Rob Lucci","L"],["OP03-077_p1","Charlotte Linlin","L"],["OP03-099_p1","Charlotte Katakuri","L"],
+["OP04-001_p1","Nefeltari Vivi","L"],["OP04-019_p1","Donquixote Doflamingo","L"],["OP04-020_p1","Issho","L"],["OP04-039_p1","Rebecca","L"],
+["OP04-040_p1","Queen","L"],["OP04-058_p1","Crocodile","L"],
+["OP05-001_p1","Sabo","L"],["OP05-002_p1","Belo Betty","L"],["OP05-022_p1","Donquixote Rosinante","L"],["OP05-041_p1","Sakazuki","L"],
+["OP05-060_p1","Monkey.D.Luffy","L"],["OP05-098_p1","Enel","L"],
+["OP06-001_p1","Uta","L"],["OP06-020_p1","Hody Jones","L"],["OP06-021_p1","Perona","L"],["OP06-022_p1","Yamato","L"],
+["OP06-042_p1","Vinsmoke Reiju","L"],["OP06-080_p1","Gecko Moria","L"],
+["OP07-001_p1","Monkey.D.Dragon","L"],["OP07-019_p1","Jewelry Bonney","L"],["OP07-038_p1","Boa Hancock","L"],["OP07-059_p1","Foxy","L"],
+["OP07-079_p1","Rob Lucci","L"],["OP07-097_p1","Vegapunk","L"],
+["OP08-001_p1","Tony Tony.Chopper","L"],["OP08-002_p1","Marco","L"],["OP08-021_p1","Carrot","L"],["OP08-057_p1","King","L"],
+["OP08-058_p1","Charlotte Pudding","L"],["OP08-098_p1","Kalgara","L"],
+["OP09-001_p1","Shanks","L"],["OP09-022_p1","Lim","L"],["OP09-042_p1","Buggy","L"],["OP09-061_p1","Monkey.D.Luffy","L"],
+["OP09-062_p1","Nico Robin","L"],["OP09-081_p1","Marshall.D.Teach","L"],
+["OP10-001_p1","Smoker","L"],["OP10-002_p1","Caesar Clown","L"],["OP10-003_p1","Sugar","L"],["OP10-022_p1","Trafalgar Law","L"],
+["OP10-042_p1","Usopp","L"],["OP10-099_p1","Eustass \"Captain\" Kid","L"],
+["OP11-001_p1","Koby","L"],["OP11-021_p1","Jinbe","L"],["OP11-022_p1","Shirahoshi","L"],["OP11-040_p1","Monkey.D.Luffy","L"],
+["OP11-041_p1","Nami","L"],["OP11-062_p1","Charlotte Katakuri","L"],
+["OP12-001_p1","Silvers Rayleigh","L"],["OP12-020_p1","Roronoa Zoro","L"],["OP12-040_p1","Kuzan","L"],["OP12-041_p1","Sanji","L"],
+["OP12-061_p1","Donquixote Rosinante","L"],["OP12-081_p1","Koala","L"],
+["OP13-001_p2","Monkey.D.Luffy","L"],["OP13-002_p1","Portgas.D.Ace","L"],["OP13-003_p1","Gol.D.Roger","L"],["OP13-004_p1","Sabo","L"],
+["OP13-079_p1","Imu","L"],["OP13-100_p1","Jewelry Bonney","L"],
+["OP14-001_p1","Trafalgar Law","L"],["OP14-020_p1","Dracule Mihawk","L"],["OP14-040_p1","Jinbe","L"],["OP14-041_p1","Boa Hancock","L"],
+["OP14-060_p1","Donquixote Doflamingo","L"],["OP14-079_p1","Crocodile","L"],["OP14-080_p1","Gecko Moria","L"],
+["OP15-001_p1","Krieg","L"],["OP15-002_p1","Lucy","L"],["OP15-022_p1","Brook","L"],["OP15-039_p1","Rebecca","L"],
+["OP15-058_p1","Enel","L"],["OP15-098_p1","Monkey.D.Luffy","L"],
+["OP16-001_p1","Portgas.D.Ace","L"],["OP16-022_p1","Monkey.D.Luffy","L"],["OP16-041_p1","Buggy","L"],["OP16-060_p1","Sengoku","L"],
+["OP16-079_p1","Yamato","L"],["OP16-080_p1","Marshall.D.Teach","L"],
+["OP17-001_p1","Edward.Newgate","L"],["OP17-020_p1","Shanks","L"],["OP17-039_p1","Rocks.D.Xebec","L"],["OP17-058_p1","Kaido","L"],
+["OP17-079_p1","Monkey.D.Luffy","L"],["OP17-079_p2","Monkey.D.Luffy","L"],["OP17-099_p1","Charlotte Linlin","L"],
+["OP18-001_p1","Karoo","L"],["OP18-021_p1","Franky","L"],["OP18-022_p1","Monkey.D.Luffy","L"],["OP18-041_p1","Ms. All Sunday","L"],
+["OP18-060_p1","Saint Gunko","L"],["OP18-060_p2","Saint Gunko","L"],["OP18-079_p1","Spandam","L"],
+["EB01-001_p1","Kouzuki Oden","L"],["EB01-021_p1","Hannyabal","L"],["EB01-040_p1","Kyros","L"],
+["EB03-001_p1","Nefeltari Vivi","L"],["EB03-001_p2","Nefeltari Vivi","L"],
+["EB04-001_p1","Jewelry Bonney","L"],
+["EB05-010_p1","Nico Robin","L"],["EB05-010_p2","Nico Robin","L"],["OP11-022_p2","Shirahoshi","L"],["OP11-041_p2","Nami","L"],
+["OP13-100_p2","Jewelry Bonney","L"],["OP14-041_p2","Boa Hancock","L"],["OP15-039_p3","Rebecca","L"],
+["PRB01-001_p1","Sanji","L"],["ST13-001_p1","Sabo","L"],["ST13-002_p1","Portgas.D.Ace","L"],["ST13-003_p1","Monkey.D.Luffy","L"],
+["ST21-001_p1","Monkey.D.Luffy","L"],["ST22-001_p1","Ace & Newgate","L"],["ST29-001_p1","Monkey.D.Luffy","L"],["ST30-001_p1","Luffy & Ace","L"],
+["ST37-001_p1","Monkey.D.Luffy","L"],["ST38-001_p1","Mr.0 (Crocodile)","L"],
+/* Flagship Battle (tournois japonais) — gagnant / top 8 */
+["ST01-001_p3","Monkey.D.Luffy","F","2022"],["ST01-006_p6","Tony Tony.Chopper","F","2022"],["ST04-005_p2","Queen","F","2023"],
+["OP01-025_p4","Roronoa Zoro","F","2023"],["OP02-098_p3","Koby","F","2023"],["OP01-120_p4","Shanks","F","2023"],
+["OP07-119_p2","Portgas.D.Ace","F","2023"],["ST07-010_p2","Charlotte Linlin","F","2023"],["OP01-094_p3","Kaido","F","2024"],
+["OP06-093_p2","Perona","F","2024"],["OP01-070_p2","Dracule Mihawk","F","2024"],["EB01-012_p2","Cavendish","F","2024"],
+["OP06-069_p2","Vinsmoke Reiju","F","2024"],["OP04-112_p2","Yamato","F","2024"],["OP08-084_p2","Jack","F","2024"],
+["OP09-002_p2","Uta","F","2024"],["OP08-067_p2","Charlotte Pudding","F","2025"],["OP09-069_p2","Trafalgar Law","F","2025"],
+["OP11-010_p2","Hibari","F","2025"],["OP11-119_p2","Koby","F","2025"],["OP12-031_p2","Tashigi","F","2025"],
+["OP10-005_p2","Sanji","F","2025"],["OP13-108_p2","Jewelry Bonney","F","2026"],["OP12-020_p3","Roronoa Zoro","F","2026"],
+["OP15-060_p2","Enel","F","2026"],["EB04-061_p2","Monkey.D.Luffy","F","2026"],["OP15-113_p2","Roronoa Zoro","F","2026"],
+["OP16-032_p2","Boa Hancock","F","2026"],["OP17-027_p2","Benn.Beckman","F","2026"],["ST32-003_p1","Dracule Mihawk","F","2026"],
+["OP17-048_p2","Shiki","F","2027"],["OP18-119_p3","Saint Shamrock","F","2027"]
+];
+var M={};CAT.forEach(function(c){M[c.id]=c});
+var ids={};CAT.forEach(function(c){ids[c.id]=1});
+EXTRA.forEach(function(x,i){
+  var f=x[0],base=f.replace(/_p\d+$/,"");
+  if(ids[f])return;
+  var same=CAT.filter(function(c){return (c.f||c.c)===f})[0];if(same)return;
+  var card={id:"e"+i,c:f,n:x[1],s:(ids[base]?M[base].s:setNum(base)),t:x[2]==="L"?"leader":"flagship",H:x[3]||"",i:"https://www.onepiece-cardgame.com/images/cardlist/card/"+f+".png",o:null};
+  CAT.push(card);M[card.id]=card;
+});
+CAT.forEach(function(c){M[c.id]=c;if(OF[c.id])applyOF(c,OF[c.id])});
 function applyOF(c,o){c.s=o.s;c.f=o.f;c.t=o.t;c.H=o.H||"";c.i="https://www.onepiece-cardgame.com/images/cardlist/card/"+o.f+".png"}
 function SETS(){return["Tous"].concat(CAT.map(function(c){return c.s}).filter(function(v,i,a){return a.indexOf(v)===i}).sort(function(a,b){return setOrder(a)-setOrder(b)}))}
 function refreshSets(){if(V.set!=="Tous"&&!CAT.some(function(c){return c.s===V.set}))V.set="Tous"}
 // items[clé] : s "w"=cherchée / "o"=possédée, a=ajout, p=prix relevés, bp/bd=achat, mx=budget, cm=lien Cardmarket, x=carte hors catalogue
 // Une clé "c12#2" désigne un autre exemplaire de la carte c12.
 var S={items:{},recent:[]},ref=null,unsub=null,last="{}",saves=0;
-var V={q:"",mf:"all",ms:"recent",cf:"all",cs:"def",set:"Tous",open:null};
+var V={q:"",mf:"all",ms:"recent",cf:"all",cs:"def",tf:"all",set:"Tous",open:null};
 function card(k){return M[k]||M[k.split("#")[0]]||(S.items[k]&&S.items[k].x)||null}
 
 function migrate(d){
@@ -132,19 +199,31 @@ function form(k,it){
    :price("Prix payé €",it.bp)+date(it.bd||today())+'<label>N° certificat PSA (facultatif)<input id="fc" inputmode="numeric" value="'+esc(it.ct)+'"></label>'+btn("saveb",k,"Valider ✅","ok");
   return'<div class="form">'+h+btn("cancel",k,"Annuler")+'</div>';
 }
-function openCard(k){V.open=k;var c=card(k),root=document.getElementById("card");if(!c||!root)return;
+function openCard(k){
+  var c=card(k),root=document.getElementById("card");if(!c||!root)return;
   var it=S.items[k]||{},l=lp(it),t=typeLbl(c);
-  root.innerHTML='<button type="button" class="x" aria-label="Fermer">✕</button><div class="cb">'+img(c)+
-    '<div class="ci"><h3>'+esc(c.n)+(c.H?' <span class="vl">'+esc(c.H)+'</span>':'')+'</h3>'+
-    '<div class="mut">'+esc([c.f||c.c,"🇯🇵","PSA 10"].filter(Boolean).join(" · "))+'</div>'+
-    '<div class="mut">'+esc(c.s+" · "+setInfo(c.s).name)+'</div>'+(t?'<div class="tg">'+esc(t)+'</div>':'')+
-    (l?'<div class="pr">Dernier prix : <b>'+eur(l.p)+'</b></div>':'')+'</div></div>'+
-    '<div class="ca">'+btn("zoom",k,"🔍 Agrandir l'image")+links(c,it).replace('<div class="lk">','')+'</div>';
+  root.innerHTML='<div class="cwrap" role="dialog" aria-modal="true">'+
+    '<div class="chead"><div><div class="ctitle">'+esc(c.n)+(c.H?' <span class="vl">'+esc(c.H)+'</span>':'')+'</div>'+
+    '<div class="cmut">'+esc([c.f||c.c,"🇯🇵","PSA 10"].filter(Boolean).join(" · "))+'</div></div>'+
+    '<button type="button" class="x" aria-label="Fermer">✕</button></div>'+
+    '<div class="cbody">'+img(c)+'</div>'+
+    '<div class="cinfo">'+
+      '<div class="crow"><span>Set</span><b>'+esc(c.s)+'</b><small>'+esc(setInfo(c.s).name)+'</small></div>'+
+      '<div class="crow"><span>Type</span><b>'+esc(t||"SP")+'</b><small>'+esc(c.H||"Japan")+'</small></div>'+
+      ((l||it.mx!=null)?'<div class="crow"><span>Prix</span><b>'+(l?eur(l.p):"—")+'</b><small>'+(it.mx!=null?"max "+eur(it.mx):"dernier relevé")+'</small></div>':'')+
+    '</div>'+
+    '<div class="cactions">'+btn("zoom",k,"🔍 Agrandir")+btn("wish",k,S.items[k]&&S.items[k].s==="w"?"🎯 Retirer de la wishlist":"🎯 Wishlist")+btn("own",k,S.items[k]&&S.items[k].s==="o"?"✅ Possédée":"✅ Je l’ai","ok")+'</div>'+
+    links(c,it)+'</div>';
   root.hidden=false;document.body.classList.add("modal");
-  root.querySelector(".x").onclick=closeCard;root.querySelector('[data-a="zoom"]').onclick=function(){zoom(root.querySelector("img"))};
-  var b=root.querySelector(".lk a");if(b)b.onclick=function(){closeCard()};
+  root.querySelector(".x").onclick=closeCard;
+  root.querySelector('[data-a="zoom"]').onclick=function(){zoom(root.querySelector(".cbody img"))};
+  root.querySelector('[data-a="wish"]').onclick=function(){closeCard();toggleFrom(k,"w")};
+  root.querySelector('[data-a="own"]').onclick=function(){closeCard();toggleFrom(k,"o")};
+  root.onclick=function(e){if(!e.target.closest(".cwrap"))closeCard()};
 }
-function closeCard(){var root=document.getElementById("card");if(root)root.hidden=true;document.body.classList.remove("modal");V.open=null}
+function closeCard(){var root=document.getElementById("card");if(root)root.hidden=true;document.body.classList.remove("modal")}
+function toggleFrom(id,a){var s=status(id),key=Object.keys(S.items).filter(function(k){return k.split("#")[0]===id&&S.items[k].s===s})[0]||id;
+  if(s===a)remove(key);else if(a==="o")acquire(key,null,today());else if(!s||confirm("Tu possèdes déjà cette carte. La remettre en wishlist ?"))wish(key)}
 function renderMine(){
   var I=S.items,price=function(k){return I[k].s==="o"&&I[k].bp!=null?I[k].bp:lp(I[k])};
   var ids=Object.keys(I).filter(function(k){var c=card(k);return c&&(V.mf==="all"||I[k].s===V.mf)&&(!V.q||match(c,V.q))});
@@ -212,6 +291,7 @@ document.querySelectorAll(".tab").forEach(function(b){b.onclick=function(){tab(b
 ["mf","cf"].forEach(function(id){$(id).onclick=function(e){var b=e.target.closest("button");if(!b)return;V[id]=b.dataset.f;$(id).querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b)});render()}});
 $("ms").onchange=function(){V.ms=this.value;renderMine()};
 $("cs").onchange=function(){V.cs=this.value;renderCat()};
+var tf=document.getElementById("tf");if(tf)tf.onclick=function(e){var b=e.target.closest("button");if(!b)return;V.tf=b.dataset.f;this.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b)});renderCat()};
 $("chips").onclick=function(e){var b=e.target.closest("button");if(b){V.set=b.dataset.s;renderCat()}};
 $("sets").onclick=function(e){var b=e.target.closest("button");if(!b)return;V.set=b.dataset.s;V.cf="miss";$("cf").querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x.dataset.f==="miss")});clearTimeout(qt);V.q="";$("q").value="";$("qx").hidden=true;render();tab("pc")};
 var qt;$("q").oninput=function(){var v=this.value;$("qx").hidden=!v;clearTimeout(qt);qt=setTimeout(function(){V.q=v.trim();render()},120)};

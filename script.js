@@ -315,16 +315,14 @@ $("cat").onclick=function(e){var b=e.target.closest("button");
   else if(a==="o")acquire(key,null,today());
   else if(!s||confirm("Tu possèdes déjà cette carte. La remettre en wishlist ?"))wish(key)};
 $("ml").onclick=function(e){var b=e.target.closest("button");
-  if(!b){var k=e.target.closest(".c");if(k)openCard(k.dataset.k);return}var a=b.dataset.a,id=b.dataset.id,it=S.items[id];
-  if(a==="buy"||a==="edit"||a==="price"||a==="set"){V.open={id:id,m:a};renderMine();$("fp").focus()}
-  else if(a==="cancel"){V.open=null;renderMine()}
-  else if(a==="saveb")acquire(id,$("fp").value,$("fd").value,$("fc").value.replace(/\D/g,""));
-  else if(a==="savep"){var v=num($("fp").value);if(v==null){toast("Indique un prix");return}it.p=(it.p||[]).concat([{d:$("fd").value||today(),p:v,s:$("fs").value}]);V.open=null;save("Prix ajouté")}
-  else if(a==="saves"){var u=$("fu").value.trim().split(/[?#]/)[0];
-    if(u&&!/^https:\/\/www\.cardmarket\.com\/[a-z]{2}\/OnePiece\/Products\/Singles\//.test(u)){toast("Ce n'est pas le lien d'une carte Cardmarket");return}
-    it.mx=num($("fp").value);it.cm=u;V.open=null;save("Budget et lien enregistrés")}
+  if(!b){var k=e.target.closest(".c");if(k)openCard(k.dataset.k);return}
+  var a=b.dataset.a,id=b.dataset.id,it=S.items[id];if(!it)return;
+  if(a==="buy"||a==="edit"){var p=prompt((it.bp!=null?"Prix payé":"Prix payé €")+" (laisser vide si inconnu)",it.bp!=null?it.bp:"");if(p===null)return;var ct=prompt("N° certificat PSA (facultatif)",it.ct||"");acquire(id,p,it.bd||today(),ct==null?"":ct.replace(/\D/g,""));}
+  else if(a==="price"){var v=prompt("Prix relevé € (Cardmarket / Vinted)",lp(it)!=null?lp(it):"");if(v===null)return;var n=num(v);if(n==null){toast("Prix invalide");return}it.p=(it.p||[]).concat([{d:today(),p:n,s:"Cardmarket"}]);save("Prix ajouté")}
+  else if(a==="set"){var m=prompt("Prix maximum € (laisser vide pour retirer)",it.mx!=null?it.mx:"");if(m===null)return;var cm=prompt("Lien Cardmarket de la carte (facultatif)",it.cm||"");if(cm===null)return;var u=cm.trim().split(/[?#]/)[0];if(u&&!/^https:\/\/www\.cardmarket\.com\/[a-z]{2}\/OnePiece\/Products\/Singles\//.test(u)){toast("Ce n'est pas le lien d'une carte Cardmarket");return}it.mx=num(m);it.cm=u;save("Budget et lien enregistrés")}
   else if(a==="tow"){if(confirm("Remettre en wishlist ? Les infos d'achat seront effacées."))wish(id)}
-  else if(a==="del")remove(id)};
+  else if(a==="del")remove(id)
+};
 function zoom(i){if(!i)return;var z=document.createElement("div");z.id="zoom";z.innerHTML='<img src="'+esc(i.src)+'" alt="'+esc(i.alt)+'"><p class="zhint">Touche pour fermer</p>';z.onclick=function(){z.remove()};document.body.appendChild(z)}
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&$("zoom"))$("zoom").remove()});
 

@@ -117,3 +117,6 @@ body.modal{overflow:hidden}
 .k img.noimg,.c>img.noimg,#card .cbody img.noimg{opacity:0}
 
 .craw{display:flex;gap:8px;margin-top:10px}.craw .btn{flex:1;width:100%;border-style:dashed}
+
+h1 .logo{display:block;width:min(560px,92%);height:auto;margin:0 auto;filter:drop-shadow(0 3px 8px rgba(0,0,0,.35))}
+@media (max-width:420px){h1 .logo{width:94%}}
